@@ -10,8 +10,15 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 import { MAX_ACTIVE_PRAYERS_PER_DEVICE } from '@/lib/constants';
-import type { PrayerRepository } from '@/services/prayerRepository';
-import { prayerRepository as defaultRepository } from '@/services';
+import type {
+  LiveSyncStatus,
+  PrayerRepository,
+  PrayerSnapshot,
+} from '@/services/prayerRepository';
+import {
+  activeStorageMode,
+  prayerRepository as defaultRepository,
+} from '@/services';
 import type {
   CreateModerationReportInput,
   CreatePrayerInput,
@@ -35,6 +42,48 @@ export interface SubmitDialogDraft {
   isAnonymous?: boolean;
 }
 
+const SWR_CACHE_KEY = 'selah_swr_snapshot_v1';
+const USE_SWR_CACHE =
+  import.meta.env.MODE !== 'test' && activeStorageMode === 'supabase';
+
+function readCachedSnapshot(): PrayerSnapshot | null {
+  if (!USE_SWR_CACHE || typeof window === 'undefined') {
+    return null;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(SWR_CACHE_KEY);
+    if (!raw) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Partial<PrayerSnapshot>;
+    if (
+      Array.isArray(parsed.prayers) &&
+      Array.isArray(parsed.savedOrderIds) &&
+      Array.isArray(parsed.myPrayers)
+    ) {
+      return {
+        prayers: parsed.prayers,
+        savedOrderIds: parsed.savedOrderIds,
+        myPrayers: parsed.myPrayers,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedSnapshot(snapshot: PrayerSnapshot): void {
+  if (!USE_SWR_CACHE || typeof window === 'undefined') {
+    return;
+  }
+  try {
+    window.sessionStorage.setItem(SWR_CACHE_KEY, JSON.stringify(snapshot));
+  } catch {
+    // Ignore storage quota or restricted-mode errors.
+  }
+}
+
 interface PrayerContextValue {
   prayers: PrayerRequestView[];
   savedPrayers: PrayerRequestView[];
@@ -45,6 +94,7 @@ interface PrayerContextValue {
   maxActiveSlots: number;
   hasReachedActiveLimit: boolean;
   isLoading: boolean;
+  liveStatus: LiveSyncStatus;
   error: string | null;
   isSubmitDialogOpen: boolean;
   submitInitialCategory: PrayerCategory | null;
@@ -83,10 +133,23 @@ export function PrayerProvider({
   children,
   repository = defaultRepository,
 }: PrayerProviderProps) {
-  const [prayers, setPrayers] = useState<PrayerRequestView[]>([]);
-  const [myPrayers, setMyPrayers] = useState<PrayerRequestView[]>([]);
-  const [savedOrderIds, setSavedOrderIds] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const initialCache = useMemo(
+    () => (repository === defaultRepository ? readCachedSnapshot() : null),
+    [repository],
+  );
+  const [prayers, setPrayers] = useState<PrayerRequestView[]>(
+    () => initialCache?.prayers ?? [],
+  );
+  const [myPrayers, setMyPrayers] = useState<PrayerRequestView[]>(
+    () => initialCache?.myPrayers ?? [],
+  );
+  const [savedOrderIds, setSavedOrderIds] = useState<string[]>(
+    () => initialCache?.savedOrderIds ?? [],
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(() => !initialCache);
+  const [liveStatus, setLiveStatus] = useState<LiveSyncStatus>(() =>
+    activeStorageMode === 'supabase' ? 'connecting' : 'polling',
+  );
   const [error, setError] = useState<string | null>(null);
   const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState<boolean>(false);
   const [submitInitialCategory, setSubmitInitialCategory] =
@@ -101,6 +164,9 @@ export function PrayerProvider({
   });
   const inFlightActionsRef = useRef<Set<string>>(new Set());
   const lastRefreshAtRef = useRef<number>(0);
+  const lastSnapshotKeyRef = useRef<string>(
+    initialCache ? JSON.stringify(initialCache) : '',
+  );
 
   const loadData = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -110,20 +176,31 @@ export function PrayerProvider({
         setError(null);
       }
       try {
+        let nextSnapshot: PrayerSnapshot;
         if (typeof repository.loadSnapshot === 'function') {
-          const snapshot = await repository.loadSnapshot();
-          setPrayers(snapshot.prayers);
-          setSavedOrderIds(snapshot.savedOrderIds);
-          setMyPrayers(snapshot.myPrayers);
+          nextSnapshot = await repository.loadSnapshot();
         } else {
           const [allPrayers, saved, mine] = await Promise.all([
             repository.listPrayers(),
             repository.listSavedPrayers(),
             repository.listMyPrayers(),
           ]);
-          setPrayers(allPrayers);
-          setSavedOrderIds(saved.map((item) => item.id));
-          setMyPrayers(mine);
+          nextSnapshot = {
+            prayers: allPrayers,
+            savedOrderIds: saved.map((item) => item.id),
+            myPrayers: mine,
+          };
+        }
+
+        const nextKey = JSON.stringify(nextSnapshot);
+        if (!silent || nextKey !== lastSnapshotKeyRef.current) {
+          lastSnapshotKeyRef.current = nextKey;
+          setPrayers(nextSnapshot.prayers);
+          setSavedOrderIds(nextSnapshot.savedOrderIds);
+          setMyPrayers(nextSnapshot.myPrayers);
+          if (repository === defaultRepository) {
+            writeCachedSnapshot(nextSnapshot);
+          }
         }
         lastRefreshAtRef.current = Date.now();
       } catch (err) {
@@ -144,13 +221,13 @@ export function PrayerProvider({
   );
 
   useEffect(() => {
-    void loadData({ silent: false });
-  }, [loadData]);
+    void loadData({ silent: Boolean(initialCache) });
+  }, [loadData, initialCache]);
 
   useEffect(() => {
     const unsubscribe = repository.subscribeToChanges?.(() => {
       void loadData({ silent: true });
-    });
+    }, setLiveStatus);
 
     const handleVisibilityOrFocus = () => {
       if (
@@ -159,7 +236,7 @@ export function PrayerProvider({
       ) {
         return;
       }
-      if (Date.now() - lastRefreshAtRef.current >= 10_000) {
+      if (Date.now() - lastRefreshAtRef.current >= 5_000) {
         void loadData({ silent: true });
       }
     };
@@ -181,6 +258,30 @@ export function PrayerProvider({
       }
     };
   }, [repository, loadData]);
+
+  // Adaptive visible-tab background polling as a safety net alongside Realtime
+  useEffect(() => {
+    if (
+      import.meta.env.MODE === 'test' ||
+      activeStorageMode !== 'supabase' ||
+      typeof window === 'undefined'
+    ) {
+      return undefined;
+    }
+
+    const intervalMs = liveStatus === 'live' ? 45_000 : 12_000;
+    const timer = window.setInterval(() => {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState !== 'visible'
+      ) {
+        return;
+      }
+      void loadData({ silent: true });
+    }, intervalMs);
+
+    return () => window.clearInterval(timer);
+  }, [liveStatus, loadData]);
 
   const refresh = useCallback(async () => {
     await loadData({ silent: false });
@@ -546,6 +647,7 @@ export function PrayerProvider({
       maxActiveSlots: MAX_ACTIVE_PRAYERS_PER_DEVICE,
       hasReachedActiveLimit,
       isLoading,
+      liveStatus,
       error,
       isSubmitDialogOpen,
       submitInitialCategory,
@@ -575,6 +677,7 @@ export function PrayerProvider({
       activeSlotCount,
       hasReachedActiveLimit,
       isLoading,
+      liveStatus,
       error,
       isSubmitDialogOpen,
       submitInitialCategory,

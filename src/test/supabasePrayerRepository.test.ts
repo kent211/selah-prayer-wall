@@ -123,6 +123,7 @@ function createMockSupabase(options?: {
         orderAsc = opts?.ascending ?? true;
         return builder;
       },
+      limit: () => builder,
       insert: (payload: Row) => {
         operation = 'insert';
         pendingPayload = payload;
@@ -371,6 +372,10 @@ describe('SupabasePrayerRepository', () => {
             inner.order(col, opts);
             return wrapped;
           },
+          limit: (count: number) => {
+            inner.limit(count);
+            return wrapped;
+          },
           insert: (payload: Row) => {
             inner.insert(payload);
             return wrapped;
@@ -557,6 +562,10 @@ describe('SupabasePrayerRepository', () => {
           },
           order: (col: string, opts?: unknown) => {
             inner.order(col, opts);
+            return wrapped;
+          },
+          limit: (count: number) => {
+            inner.limit(count);
             return wrapped;
           },
           insert: (payload: Row) => {

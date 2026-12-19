@@ -29,6 +29,7 @@ import {
   RateLimitError,
 } from './localStoragePrayerRepository';
 import type {
+  LiveSyncStatus,
   PrayerRepository,
   PrayerSnapshot,
   ReportPrayerResult,
@@ -216,6 +217,7 @@ export class SupabasePrayerRepository implements PrayerRepository {
   private cachedParticipantId: string | null = null;
   private authPromise: Promise<string> | null = null;
   private recentSubmissions: RecentSubmission[] = [];
+  private inFlightSnapshot: Promise<PrayerSnapshot> | null = null;
 
   constructor(client: SupabaseClient) {
     this.client = client;
@@ -906,119 +908,137 @@ export class SupabasePrayerRepository implements PrayerRepository {
   }
 
   async loadSnapshot(): Promise<PrayerSnapshot> {
-    const participantId = await this.getCurrentParticipantId();
+    if (this.inFlightSnapshot) {
+      return this.inFlightSnapshot;
+    }
 
-    const fetchMyRequestRows = async (): Promise<{
-      data: PrayerRequestRow[];
-      error: { message?: string; code?: string } | null;
-    }> => {
-      if (!participantId) {
-        return { data: [], error: null };
-      }
-      const primaryRes = await this.client
-        .from('prayer_requests')
-        .select(MY_SELECT_COLUMNS)
-        .eq('author_id', participantId)
-        .in('status', ['active', 'answered'])
-        .order('created_at', { ascending: false });
+    const request = (async (): Promise<PrayerSnapshot> => {
+      const participantId = await this.getCurrentParticipantId();
 
-      if (primaryRes.error?.code === '42703') {
-        const fallbackRes = await this.client
+      const fetchMyRequestRows = async (): Promise<{
+        data: PrayerRequestRow[];
+        error: { message?: string; code?: string } | null;
+      }> => {
+        if (!participantId) {
+          return { data: [], error: null };
+        }
+        const primaryRes = await this.client
           .from('prayer_requests')
-          .select(PUBLIC_SELECT_COLUMNS)
+          .select(MY_SELECT_COLUMNS)
           .eq('author_id', participantId)
-          .eq('status', 'active')
+          .in('status', ['active', 'answered'])
           .order('created_at', { ascending: false });
+
+        if (primaryRes.error?.code === '42703') {
+          const fallbackRes = await this.client
+            .from('prayer_requests')
+            .select(PUBLIC_SELECT_COLUMNS)
+            .eq('author_id', participantId)
+            .eq('status', 'active')
+            .order('created_at', { ascending: false });
+          return {
+            data: (fallbackRes.data ?? []) as PrayerRequestRow[],
+            error: fallbackRes.error,
+          };
+        }
+
         return {
-          data: (fallbackRes.data ?? []) as PrayerRequestRow[],
-          error: fallbackRes.error,
+          data: (primaryRes.data ?? []) as PrayerRequestRow[],
+          error: primaryRes.error,
         };
+      };
+
+      const [requestsRes, acksRes, encRes, savedRes, reportRows, myRowsRes] =
+        await Promise.all([
+          this.client
+            .from('prayer_requests')
+            .select(PUBLIC_SELECT_COLUMNS)
+            .eq('status', 'active')
+            .order('created_at', { ascending: false })
+            .limit(150),
+          this.client
+            .from('prayer_acknowledgments')
+            .select('prayer_request_id, participant_id'),
+          this.client
+            .from('prayer_encouragements')
+            .select('prayer_request_id, participant_id, message'),
+          participantId
+            ? this.client
+                .from('saved_prayers')
+                .select('prayer_request_id, created_at')
+                .eq('participant_id', participantId)
+                .order('created_at', { ascending: false })
+            : Promise.resolve({ data: [] as SavedPrayerRow[], error: null }),
+          this.fetchMyReports(participantId),
+          fetchMyRequestRows(),
+        ]);
+
+      if (requestsRes.error) {
+        throw formatSupabaseError(requestsRes.error);
       }
+      if (acksRes.error) {
+        throw formatSupabaseError(acksRes.error);
+      }
+      if (encRes.error) {
+        throw formatSupabaseError(encRes.error);
+      }
+      if (savedRes.error) {
+        throw formatSupabaseError(savedRes.error);
+      }
+      if (myRowsRes.error) {
+        throw formatSupabaseError(myRowsRes.error);
+      }
+
+      const activeRows = (requestsRes.data ?? []) as PrayerRequestRow[];
+      const ackRows = (acksRes.data ?? []) as AcknowledgmentRow[];
+      const encRows = (encRes.data ?? []) as EncouragementRow[];
+      const savedRows = (savedRes.data ?? []) as SavedPrayerRow[];
+      const myRows = myRowsRes.data;
+      const ownedIds = new Set(myRows.map((row) => row.id));
 
       return {
-        data: (primaryRes.data ?? []) as PrayerRequestRow[],
-        error: primaryRes.error,
+        prayers: activeRows.map((row) =>
+          this.mapToView(
+            row,
+            ackRows,
+            encRows,
+            savedRows,
+            reportRows,
+            ownedIds,
+            participantId,
+          ),
+        ),
+        savedOrderIds: savedRows.map((row) => row.prayer_request_id),
+        myPrayers: myRows.map((row) =>
+          this.mapToView(
+            row,
+            ackRows,
+            encRows,
+            savedRows,
+            reportRows,
+            ownedIds,
+            participantId,
+          ),
+        ),
       };
-    };
+    })().finally(() => {
+      this.inFlightSnapshot = null;
+    });
 
-    const [requestsRes, acksRes, encRes, savedRes, reportRows, myRowsRes] =
-      await Promise.all([
-        this.client
-          .from('prayer_requests')
-          .select(PUBLIC_SELECT_COLUMNS)
-          .eq('status', 'active')
-          .order('created_at', { ascending: false }),
-        this.client
-          .from('prayer_acknowledgments')
-          .select('prayer_request_id, participant_id'),
-        this.client
-          .from('prayer_encouragements')
-          .select('prayer_request_id, participant_id, message'),
-        participantId
-          ? this.client
-              .from('saved_prayers')
-              .select('prayer_request_id, created_at')
-              .eq('participant_id', participantId)
-              .order('created_at', { ascending: false })
-          : Promise.resolve({ data: [] as SavedPrayerRow[], error: null }),
-        this.fetchMyReports(participantId),
-        fetchMyRequestRows(),
-      ]);
-
-    if (requestsRes.error) {
-      throw formatSupabaseError(requestsRes.error);
-    }
-    if (acksRes.error) {
-      throw formatSupabaseError(acksRes.error);
-    }
-    if (encRes.error) {
-      throw formatSupabaseError(encRes.error);
-    }
-    if (savedRes.error) {
-      throw formatSupabaseError(savedRes.error);
-    }
-    if (myRowsRes.error) {
-      throw formatSupabaseError(myRowsRes.error);
-    }
-
-    const activeRows = (requestsRes.data ?? []) as PrayerRequestRow[];
-    const ackRows = (acksRes.data ?? []) as AcknowledgmentRow[];
-    const encRows = (encRes.data ?? []) as EncouragementRow[];
-    const savedRows = (savedRes.data ?? []) as SavedPrayerRow[];
-    const myRows = myRowsRes.data;
-    const ownedIds = new Set(myRows.map((row) => row.id));
-
-    return {
-      prayers: activeRows.map((row) =>
-        this.mapToView(
-          row,
-          ackRows,
-          encRows,
-          savedRows,
-          reportRows,
-          ownedIds,
-          participantId,
-        ),
-      ),
-      savedOrderIds: savedRows.map((row) => row.prayer_request_id),
-      myPrayers: myRows.map((row) =>
-        this.mapToView(
-          row,
-          ackRows,
-          encRows,
-          savedRows,
-          reportRows,
-          ownedIds,
-          participantId,
-        ),
-      ),
-    };
+    this.inFlightSnapshot = request;
+    return request;
   }
 
-  subscribeToChanges(onChange: () => void): () => void {
+  subscribeToChanges(
+    onChange: () => void,
+    onStatusChange?: (status: LiveSyncStatus) => void,
+  ): () => void {
     if (typeof this.client.channel !== 'function') {
+      onStatusChange?.('polling');
       return () => {};
     }
+
+    onStatusChange?.('connecting');
 
     let debounceTimer: number | null = null;
     const scheduleRefresh = () => {
@@ -1028,7 +1048,7 @@ export class SupabasePrayerRepository implements PrayerRepository {
       debounceTimer = window.setTimeout(() => {
         debounceTimer = null;
         onChange();
-      }, 350);
+      }, 150);
     };
 
     const channel = this.client
@@ -1048,7 +1068,17 @@ export class SupabasePrayerRepository implements PrayerRepository {
         { event: '*', schema: 'public', table: 'prayer_encouragements' },
         scheduleRefresh,
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          onStatusChange?.('live');
+        } else if (
+          status === 'CHANNEL_ERROR' ||
+          status === 'TIMED_OUT' ||
+          status === 'CLOSED'
+        ) {
+          onStatusChange?.('polling');
+        }
+      });
 
     return () => {
       if (debounceTimer !== null) {

@@ -32,6 +32,8 @@ export interface PrayerSnapshot {
   myPrayers: PrayerRequestView[];
 }
 
+export type LiveSyncStatus = 'live' | 'connecting' | 'polling';
+
 /**
  * Abstract data-access contract for Selah prayer requests.
  *
@@ -56,5 +58,8 @@ export interface PrayerRepository {
   reportPrayer(input: CreateModerationReportInput): Promise<ReportPrayerResult>;
   listSavedPrayers(): Promise<PrayerRequestView[]>;
   loadSnapshot?(): Promise<PrayerSnapshot>;
-  subscribeToChanges?(onChange: () => void): () => void;
+  subscribeToChanges?(
+    onChange: () => void,
+    onStatusChange?: (status: LiveSyncStatus) => void,
+  ): () => void;
 }
