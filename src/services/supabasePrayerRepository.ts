@@ -30,6 +30,7 @@ import {
 } from './localStoragePrayerRepository';
 import type {
   PrayerRepository,
+  PrayerSnapshot,
   ReportPrayerResult,
   SetEncouragementResult,
   ToggleAcknowledgmentResult,
@@ -901,6 +902,160 @@ export class SupabasePrayerRepository implements PrayerRepository {
     return {
       isSaved: true,
       savedAt: (inserted as { created_at: string }).created_at,
+    };
+  }
+
+  async loadSnapshot(): Promise<PrayerSnapshot> {
+    const participantId = await this.getCurrentParticipantId();
+
+    const fetchMyRequestRows = async (): Promise<{
+      data: PrayerRequestRow[];
+      error: { message?: string; code?: string } | null;
+    }> => {
+      if (!participantId) {
+        return { data: [], error: null };
+      }
+      const primaryRes = await this.client
+        .from('prayer_requests')
+        .select(MY_SELECT_COLUMNS)
+        .eq('author_id', participantId)
+        .in('status', ['active', 'answered'])
+        .order('created_at', { ascending: false });
+
+      if (primaryRes.error?.code === '42703') {
+        const fallbackRes = await this.client
+          .from('prayer_requests')
+          .select(PUBLIC_SELECT_COLUMNS)
+          .eq('author_id', participantId)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false });
+        return {
+          data: (fallbackRes.data ?? []) as PrayerRequestRow[],
+          error: fallbackRes.error,
+        };
+      }
+
+      return {
+        data: (primaryRes.data ?? []) as PrayerRequestRow[],
+        error: primaryRes.error,
+      };
+    };
+
+    const [requestsRes, acksRes, encRes, savedRes, reportRows, myRowsRes] =
+      await Promise.all([
+        this.client
+          .from('prayer_requests')
+          .select(PUBLIC_SELECT_COLUMNS)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false }),
+        this.client
+          .from('prayer_acknowledgments')
+          .select('prayer_request_id, participant_id'),
+        this.client
+          .from('prayer_encouragements')
+          .select('prayer_request_id, participant_id, message'),
+        participantId
+          ? this.client
+              .from('saved_prayers')
+              .select('prayer_request_id, created_at')
+              .eq('participant_id', participantId)
+              .order('created_at', { ascending: false })
+          : Promise.resolve({ data: [] as SavedPrayerRow[], error: null }),
+        this.fetchMyReports(participantId),
+        fetchMyRequestRows(),
+      ]);
+
+    if (requestsRes.error) {
+      throw formatSupabaseError(requestsRes.error);
+    }
+    if (acksRes.error) {
+      throw formatSupabaseError(acksRes.error);
+    }
+    if (encRes.error) {
+      throw formatSupabaseError(encRes.error);
+    }
+    if (savedRes.error) {
+      throw formatSupabaseError(savedRes.error);
+    }
+    if (myRowsRes.error) {
+      throw formatSupabaseError(myRowsRes.error);
+    }
+
+    const activeRows = (requestsRes.data ?? []) as PrayerRequestRow[];
+    const ackRows = (acksRes.data ?? []) as AcknowledgmentRow[];
+    const encRows = (encRes.data ?? []) as EncouragementRow[];
+    const savedRows = (savedRes.data ?? []) as SavedPrayerRow[];
+    const myRows = myRowsRes.data;
+    const ownedIds = new Set(myRows.map((row) => row.id));
+
+    return {
+      prayers: activeRows.map((row) =>
+        this.mapToView(
+          row,
+          ackRows,
+          encRows,
+          savedRows,
+          reportRows,
+          ownedIds,
+          participantId,
+        ),
+      ),
+      savedOrderIds: savedRows.map((row) => row.prayer_request_id),
+      myPrayers: myRows.map((row) =>
+        this.mapToView(
+          row,
+          ackRows,
+          encRows,
+          savedRows,
+          reportRows,
+          ownedIds,
+          participantId,
+        ),
+      ),
+    };
+  }
+
+  subscribeToChanges(onChange: () => void): () => void {
+    if (typeof this.client.channel !== 'function') {
+      return () => {};
+    }
+
+    let debounceTimer: number | null = null;
+    const scheduleRefresh = () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        onChange();
+      }, 350);
+    };
+
+    const channel = this.client
+      .channel('selah-prayer-wall-live')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'prayer_requests' },
+        scheduleRefresh,
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'prayer_acknowledgments' },
+        scheduleRefresh,
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'prayer_encouragements' },
+        scheduleRefresh,
+      )
+      .subscribe();
+
+    return () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      void this.client.removeChannel(channel);
     };
   }
 

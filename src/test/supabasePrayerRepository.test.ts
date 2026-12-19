@@ -526,4 +526,84 @@ describe('SupabasePrayerRepository', () => {
       /supabase\/schema\.sql/i,
     );
   });
+
+  it('loads prayers, saved order, and my prayers in one batched loadSnapshot pass without leaking private columns', async () => {
+    const { client } = createMockSupabase();
+    const capturedSelects: string[] = [];
+    const originalFrom = client.from.bind(client);
+
+    const wrappedClient = {
+      ...client,
+      from: (table: string) => {
+        const inner = originalFrom(table) as unknown as Record<
+          string,
+          (...args: unknown[]) => unknown
+        >;
+        const wrapped: Record<string, unknown> = {
+          select: (cols?: string) => {
+            if (table === 'prayer_requests' && typeof cols === 'string') {
+              capturedSelects.push(cols);
+            }
+            inner.select(cols);
+            return wrapped;
+          },
+          eq: (col: string, val: unknown) => {
+            inner.eq(col, val);
+            return wrapped;
+          },
+          in: (col: string, vals: unknown[]) => {
+            inner.in(col, vals);
+            return wrapped;
+          },
+          order: (col: string, opts?: unknown) => {
+            inner.order(col, opts);
+            return wrapped;
+          },
+          insert: (payload: Row) => {
+            inner.insert(payload);
+            return wrapped;
+          },
+          upsert: (payload: Row, opts?: unknown) => {
+            inner.upsert(payload, opts);
+            return wrapped;
+          },
+          delete: () => {
+            inner.delete();
+            return wrapped;
+          },
+          maybeSingle: () => inner.maybeSingle(),
+          single: () => inner.single(),
+          then: (
+            resolve: (v: unknown) => unknown,
+            reject?: (e: unknown) => unknown,
+          ) =>
+            (inner.then as (r: unknown, j: unknown) => Promise<unknown>)(
+              resolve,
+              reject,
+            ),
+        };
+        return wrapped;
+      },
+    } as unknown as SupabaseClient;
+
+    const repo = new SupabasePrayerRepository(wrappedClient);
+    const created = await repo.createPrayer({
+      isAnonymous: false,
+      displayName: 'Grace',
+      category: 'Family',
+      content: 'Praying for safe travels and peace for our family this weekend.',
+    });
+    await repo.toggleSaved(created.id);
+
+    capturedSelects.length = 0;
+    const snapshot = await repo.loadSnapshot();
+
+    expect(snapshot.prayers.map((p) => p.id)).toEqual([created.id]);
+    expect(snapshot.savedOrderIds).toEqual([created.id]);
+    expect(snapshot.myPrayers.map((p) => p.id)).toEqual([created.id]);
+    for (const cols of capturedSelects) {
+      expect(cols).not.toContain('author_id');
+      expect(cols).not.toContain('device_id');
+    }
+  });
 });

@@ -100,32 +100,90 @@ export function PrayerProvider({
     initialPrayerId: null,
   });
   const inFlightActionsRef = useRef<Set<string>>(new Set());
+  const lastRefreshAtRef = useRef<number>(0);
 
-  const loadData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const [allPrayers, saved, mine] = await Promise.all([
-        repository.listPrayers(),
-        repository.listSavedPrayers(),
-        repository.listMyPrayers(),
-      ]);
-      setPrayers(allPrayers);
-      setSavedOrderIds(saved.map((item) => item.id));
-      setMyPrayers(mine);
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'We could not load prayer requests right now. Please try again.';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [repository]);
+  const loadData = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = Boolean(options?.silent);
+      if (!silent) {
+        setIsLoading(true);
+        setError(null);
+      }
+      try {
+        if (typeof repository.loadSnapshot === 'function') {
+          const snapshot = await repository.loadSnapshot();
+          setPrayers(snapshot.prayers);
+          setSavedOrderIds(snapshot.savedOrderIds);
+          setMyPrayers(snapshot.myPrayers);
+        } else {
+          const [allPrayers, saved, mine] = await Promise.all([
+            repository.listPrayers(),
+            repository.listSavedPrayers(),
+            repository.listMyPrayers(),
+          ]);
+          setPrayers(allPrayers);
+          setSavedOrderIds(saved.map((item) => item.id));
+          setMyPrayers(mine);
+        }
+        lastRefreshAtRef.current = Date.now();
+      } catch (err) {
+        if (!silent) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : 'We could not load prayer requests right now. Please try again.';
+          setError(message);
+        }
+      } finally {
+        if (!silent) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [repository],
+  );
 
   useEffect(() => {
-    void loadData();
+    void loadData({ silent: false });
+  }, [loadData]);
+
+  useEffect(() => {
+    const unsubscribe = repository.subscribeToChanges?.(() => {
+      void loadData({ silent: true });
+    });
+
+    const handleVisibilityOrFocus = () => {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden'
+      ) {
+        return;
+      }
+      if (Date.now() - lastRefreshAtRef.current >= 10_000) {
+        void loadData({ silent: true });
+      }
+    };
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    }
+    if (typeof window !== 'undefined') {
+      window.addEventListener('focus', handleVisibilityOrFocus);
+    }
+
+    return () => {
+      unsubscribe?.();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      }
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('focus', handleVisibilityOrFocus);
+      }
+    };
+  }, [repository, loadData]);
+
+  const refresh = useCallback(async () => {
+    await loadData({ silent: false });
   }, [loadData]);
 
   const openSubmitDialog = useCallback(
@@ -498,7 +556,7 @@ export function PrayerProvider({
       closeSubmitDialog,
       openPrayerFocus,
       closePrayerFocus,
-      refresh: loadData,
+      refresh,
       submitPrayer,
       markAnswered,
       deletePrayer,
@@ -527,7 +585,7 @@ export function PrayerProvider({
       closeSubmitDialog,
       openPrayerFocus,
       closePrayerFocus,
-      loadData,
+      refresh,
       submitPrayer,
       markAnswered,
       deletePrayer,

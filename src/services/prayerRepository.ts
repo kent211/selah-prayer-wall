@@ -26,6 +26,12 @@ export interface ReportPrayerResult {
   reported: true;
 }
 
+export interface PrayerSnapshot {
+  prayers: PrayerRequestView[];
+  savedOrderIds: string[];
+  myPrayers: PrayerRequestView[];
+}
+
 /**
  * Abstract data-access contract for Selah prayer requests.
  *
@@ -49,4 +55,6 @@ export interface PrayerRepository {
   ): Promise<SetEncouragementResult>;
   reportPrayer(input: CreateModerationReportInput): Promise<ReportPrayerResult>;
   listSavedPrayers(): Promise<PrayerRequestView[]>;
+  loadSnapshot?(): Promise<PrayerSnapshot>;
+  subscribeToChanges?(onChange: () => void): () => void;
 }

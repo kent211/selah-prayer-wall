@@ -543,5 +543,23 @@ create policy "Visitors can submit moderation reports"
     and status = 'open'
   );
 
+-- Enable Supabase Realtime so new prayers and acknowledgments appear live across devices
+do $$
+begin
+  begin
+    alter publication supabase_realtime add table public.prayer_requests;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.prayer_acknowledgments;
+  exception when duplicate_object then null;
+  end;
+  begin
+    alter publication supabase_realtime add table public.prayer_encouragements;
+  exception when duplicate_object then null;
+  end;
+end;
+$$;
+
 -- Immediately refresh PostgREST's schema cache so new columns & tables work right away
 notify pgrst, 'reload schema';
