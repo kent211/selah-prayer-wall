@@ -14,4 +14,4 @@ export const activeStorageMode: ActiveStorageMode = useSupabase
 
 export const prayerRepository: PrayerRepository = useSupabase
   ? new SupabasePrayerRepository(supabase!)
-  : new LocalStoragePrayerRepository();
+  : new LocalStoragePrayerRepository({ seedIfEmpty: false });

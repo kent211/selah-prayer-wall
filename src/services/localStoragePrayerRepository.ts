@@ -209,6 +209,47 @@ export class LocalStoragePrayerRepository implements PrayerRepository {
         if (this.storage.getItem(STORAGE_KEYS.reports) === null) {
           this.writeJson(STORAGE_KEYS.reports, []);
         }
+        if (!this.seedIfEmpty) {
+          const isSeedId = (id: string) => id.startsWith('seed-prayer-');
+          const requests = this.readValidatedList(
+            STORAGE_KEYS.requests,
+            prayerRequestRecordSchema,
+          );
+          if (requests.some((r) => isSeedId(r.id))) {
+            this.writeJson(
+              STORAGE_KEYS.requests,
+              requests.filter((r) => !isSeedId(r.id)),
+            );
+            this.writeJson(
+              STORAGE_KEYS.acknowledgments,
+              this.readValidatedList(
+                STORAGE_KEYS.acknowledgments,
+                prayerAcknowledgmentRecordSchema,
+              ).filter((a) => !isSeedId(a.prayerRequestId)),
+            );
+            this.writeJson(
+              STORAGE_KEYS.encouragements,
+              this.readValidatedList(
+                STORAGE_KEYS.encouragements,
+                prayerEncouragementRecordSchema,
+              ).filter((e) => !isSeedId(e.prayerRequestId)),
+            );
+            this.writeJson(
+              STORAGE_KEYS.savedPrayers,
+              this.readValidatedList(
+                STORAGE_KEYS.savedPrayers,
+                savedPrayerRecordSchema,
+              ).filter((s) => !isSeedId(s.prayerRequestId)),
+            );
+            this.writeJson(
+              STORAGE_KEYS.reports,
+              this.readValidatedList(
+                STORAGE_KEYS.reports,
+                moderationReportRecordSchema,
+              ).filter((rep) => !isSeedId(rep.prayerRequestId)),
+            );
+          }
+        }
         return;
       }
 

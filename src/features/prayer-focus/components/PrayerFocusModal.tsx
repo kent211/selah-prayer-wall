@@ -178,18 +178,19 @@ export function PrayerFocusModal() {
         }
       }}
     >
-      <DialogContent className="max-w-2xl p-0 overflow-hidden">
-        <div className="church-spectrum-bar h-[2px] w-full" aria-hidden="true" />
+      <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        <div className="church-spectrum-bar h-[2px] w-full shrink-0" aria-hidden="true" />
 
-        <div className="p-6 sm:p-8">
-          <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0 pr-8">
-            <div className="flex items-center gap-2.5">
+        {/* Section 1: Pinned Header */}
+        <div className="shrink-0 border-b border-border/70 px-5 py-4 sm:px-7 sm:py-5">
+          <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0 pr-9">
+            <div className="flex min-w-0 items-center gap-2.5">
               <ChurchLogo size={28} alt="ICOC East Pasig emblem" />
-              <div>
+              <div className="min-w-0">
                 <DialogTitle className="text-lg sm:text-xl">
                   Pause &amp; Pray
                 </DialogTitle>
-                <DialogDescription className="text-xs">
+                <DialogDescription className="truncate text-xs">
                   {sourceLabel}
                   {list.length > 0 && !completed
                     ? ` · ${currentIndex + 1} of ${list.length}`
@@ -202,7 +203,7 @@ export function PrayerFocusModal() {
               <div
                 role="group"
                 aria-label="Quiet prayer timer"
-                className="hidden items-center gap-1 rounded-full border border-border bg-surface-subtle/70 p-0.5 sm:inline-flex"
+                className="hidden shrink-0 items-center gap-1 rounded-full border border-border bg-surface-subtle/70 p-0.5 sm:inline-flex"
               >
                 {TIMER_OPTIONS.map((option) => (
                   <button
@@ -229,7 +230,7 @@ export function PrayerFocusModal() {
 
           {/* Timer readout when active */}
           {!completed && list.length > 0 && timerSeconds > 0 ? (
-            <div className="mt-4 flex items-center gap-2.5 text-xs text-muted-foreground">
+            <div className="mt-3 flex items-center gap-2.5 text-xs text-muted-foreground">
               <svg
                 width="26"
                 height="26"
@@ -266,9 +267,12 @@ export function PrayerFocusModal() {
               </span>
             </div>
           ) : null}
+        </div>
 
+        {/* Section 2: Scrollable Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto subtle-scrollbar px-5 py-5 sm:px-7 sm:py-6">
           {list.length === 0 ? (
-            <div className="py-12 text-center">
+            <div className="py-10 text-center">
               <p className="font-serif text-lg text-foreground">
                 No prayer requests to pray through right now.
               </p>
@@ -280,7 +284,7 @@ export function PrayerFocusModal() {
               </Button>
             </div>
           ) : completed ? (
-            <div className="py-8 text-center">
+            <div className="py-6 text-center">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-leaf-soft text-leaf-foreground">
                 <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
               </div>
@@ -316,9 +320,9 @@ export function PrayerFocusModal() {
               </div>
             </div>
           ) : currentPrayer ? (
-            <div className="mt-6 space-y-6">
+            <div className="space-y-5">
               {/* Calm prayer card */}
-              <div className="rounded-2xl border border-border bg-surface-subtle/45 p-6 sm:p-7">
+              <div className="rounded-2xl border border-border bg-surface-subtle/45 p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     {currentPrayer.isAnonymous ? (
@@ -340,7 +344,7 @@ export function PrayerFocusModal() {
                   </Badge>
                 </div>
 
-                <p className="mt-5 whitespace-pre-line break-words font-serif text-lg leading-[1.78] text-foreground sm:text-[1.2rem]">
+                <p className="mt-4 whitespace-pre-line break-words font-serif text-lg leading-[1.74] text-foreground sm:text-[1.15rem]">
                   {currentPrayer.content}
                 </p>
               </div>
@@ -377,69 +381,74 @@ export function PrayerFocusModal() {
                   })}
                 </div>
               </div>
-
-              {/* Primary sanctuary actions */}
-              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                <Button
-                  size="lg"
-                  variant={currentPrayer.hasPrayed ? 'subtle' : 'default'}
-                  aria-pressed={currentPrayer.hasPrayed}
-                  onClick={() => void handlePrayAmen()}
-                  className="flex-1"
-                >
-                  <HandHeart className="h-4 w-4" aria-hidden="true" />
-                  {currentPrayer.hasPrayed
-                    ? 'Praying ✓ (Undo)'
-                    : "I'm Praying — Amen"}
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  aria-pressed={currentPrayer.isSaved}
-                  onClick={() => void toggleSave(currentPrayer.id)}
-                  className={cn(
-                    currentPrayer.isSaved &&
-                      'border-accent/40 bg-accent-soft text-accent-foreground hover:bg-[#F7EBCB]',
-                  )}
-                >
-                  <Bookmark
-                    className={cn(
-                      'h-4 w-4',
-                      currentPrayer.isSaved && 'fill-current',
-                    )}
-                    aria-hidden="true"
-                  />
-                  {currentPrayer.isSaved ? 'Saved' : 'Save'}
-                </Button>
-              </div>
-
-              {/* Progress navigation */}
-              <div className="flex items-center justify-between border-t border-border pt-4">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={goPrevious}
-                  disabled={currentIndex === 0}
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                  Previous
-                </Button>
-
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {currentPrayer.prayingCount}{' '}
-                  {currentPrayer.prayingCount === 1 ? 'person' : 'people'} praying
-                </span>
-
-                <Button variant="secondary" size="sm" onClick={goNext}>
-                  {currentIndex >= list.length - 1
-                    ? 'Finish & Reflect'
-                    : 'Next Request'}
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </div>
             </div>
           ) : null}
         </div>
+
+        {/* Section 3: Pinned Footer (Actions + Navigation) */}
+        {!completed && currentPrayer ? (
+          <div className="shrink-0 space-y-3 border-t border-border/80 bg-surface px-5 py-4 sm:px-7">
+            {/* Primary sanctuary actions */}
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+              <Button
+                size="lg"
+                variant={currentPrayer.hasPrayed ? 'subtle' : 'default'}
+                aria-pressed={currentPrayer.hasPrayed}
+                onClick={() => void handlePrayAmen()}
+                className="flex-1"
+              >
+                <HandHeart className="h-4 w-4" aria-hidden="true" />
+                {currentPrayer.hasPrayed
+                  ? 'Praying ✓ (Undo)'
+                  : "I'm Praying — Amen"}
+              </Button>
+              <Button
+                size="lg"
+                variant="outline"
+                aria-pressed={currentPrayer.isSaved}
+                onClick={() => void toggleSave(currentPrayer.id)}
+                className={cn(
+                  currentPrayer.isSaved &&
+                    'border-accent/40 bg-accent-soft text-accent-foreground hover:bg-[#F7EBCB]',
+                )}
+              >
+                <Bookmark
+                  className={cn(
+                    'h-4 w-4',
+                    currentPrayer.isSaved && 'fill-current',
+                  )}
+                  aria-hidden="true"
+                />
+                {currentPrayer.isSaved ? 'Saved' : 'Save'}
+              </Button>
+            </div>
+
+            {/* Progress navigation */}
+            <div className="flex items-center justify-between pt-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={goPrevious}
+                disabled={currentIndex === 0}
+              >
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                Previous
+              </Button>
+
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {currentPrayer.prayingCount}{' '}
+                {currentPrayer.prayingCount === 1 ? 'person' : 'people'} praying
+              </span>
+
+              <Button variant="secondary" size="sm" onClick={goNext}>
+                {currentIndex >= list.length - 1
+                  ? 'Finish & Reflect'
+                  : 'Next Request'}
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );
