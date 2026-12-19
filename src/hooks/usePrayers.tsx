@@ -1,0 +1,552 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { toast } from 'sonner';
+import { MAX_ACTIVE_PRAYERS_PER_DEVICE } from '@/lib/constants';
+import type { PrayerRepository } from '@/services/prayerRepository';
+import { prayerRepository as defaultRepository } from '@/services';
+import type {
+  CreateModerationReportInput,
+  CreatePrayerInput,
+  EncouragementMessage,
+  MarkPrayerAnsweredInput,
+  PrayerCategory,
+  PrayerRequestView,
+} from '@/types/prayer';
+
+export type PrayerFocusSource = 'wall' | 'saved';
+
+export interface PrayerFocusState {
+  open: boolean;
+  source: PrayerFocusSource;
+  initialPrayerId: string | null;
+}
+
+export interface SubmitDialogDraft {
+  category?: PrayerCategory;
+  content?: string;
+  isAnonymous?: boolean;
+}
+
+interface PrayerContextValue {
+  prayers: PrayerRequestView[];
+  savedPrayers: PrayerRequestView[];
+  myPrayers: PrayerRequestView[];
+  myActivePrayers: PrayerRequestView[];
+  myAnsweredPrayers: PrayerRequestView[];
+  activeSlotCount: number;
+  maxActiveSlots: number;
+  hasReachedActiveLimit: boolean;
+  isLoading: boolean;
+  error: string | null;
+  isSubmitDialogOpen: boolean;
+  submitInitialCategory: PrayerCategory | null;
+  submitInitialContent: string;
+  submitInitialAnonymous: boolean;
+  prayerFocus: PrayerFocusState;
+  openSubmitDialog: (initial?: PrayerCategory | SubmitDialogDraft) => void;
+  closeSubmitDialog: () => void;
+  openPrayerFocus: (options?: {
+    source?: PrayerFocusSource;
+    initialPrayerId?: string | null;
+  }) => void;
+  closePrayerFocus: () => void;
+  refresh: () => Promise<void>;
+  submitPrayer: (input: CreatePrayerInput) => Promise<PrayerRequestView>;
+  markAnswered: (input: MarkPrayerAnsweredInput) => Promise<PrayerRequestView>;
+  deletePrayer: (prayerRequestId: string) => Promise<void>;
+  togglePraying: (prayerRequestId: string) => Promise<void>;
+  toggleSave: (prayerRequestId: string) => Promise<void>;
+  selectEncouragement: (
+    prayerRequestId: string,
+    message: EncouragementMessage,
+  ) => Promise<void>;
+  reportPrayer: (input: CreateModerationReportInput) => Promise<void>;
+  getPrayerById: (id: string) => PrayerRequestView | undefined;
+}
+
+const PrayerContext = createContext<PrayerContextValue | null>(null);
+
+interface PrayerProviderProps {
+  children: ReactNode;
+  repository?: PrayerRepository;
+}
+
+export function PrayerProvider({
+  children,
+  repository = defaultRepository,
+}: PrayerProviderProps) {
+  const [prayers, setPrayers] = useState<PrayerRequestView[]>([]);
+  const [myPrayers, setMyPrayers] = useState<PrayerRequestView[]>([]);
+  const [savedOrderIds, setSavedOrderIds] = useState<string[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState<boolean>(false);
+  const [submitInitialCategory, setSubmitInitialCategory] =
+    useState<PrayerCategory | null>(null);
+  const [submitInitialContent, setSubmitInitialContent] = useState<string>('');
+  const [submitInitialAnonymous, setSubmitInitialAnonymous] =
+    useState<boolean>(false);
+  const [prayerFocus, setPrayerFocus] = useState<PrayerFocusState>({
+    open: false,
+    source: 'wall',
+    initialPrayerId: null,
+  });
+  const inFlightActionsRef = useRef<Set<string>>(new Set());
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const [allPrayers, saved, mine] = await Promise.all([
+        repository.listPrayers(),
+        repository.listSavedPrayers(),
+        repository.listMyPrayers(),
+      ]);
+      setPrayers(allPrayers);
+      setSavedOrderIds(saved.map((item) => item.id));
+      setMyPrayers(mine);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'We could not load prayer requests right now. Please try again.';
+      setError(message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [repository]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const openSubmitDialog = useCallback(
+    (initial?: PrayerCategory | SubmitDialogDraft) => {
+      if (typeof initial === 'string') {
+        setSubmitInitialCategory(initial);
+        setSubmitInitialContent('');
+        setSubmitInitialAnonymous(false);
+      } else if (initial) {
+        setSubmitInitialCategory(initial.category ?? null);
+        setSubmitInitialContent(initial.content ?? '');
+        setSubmitInitialAnonymous(Boolean(initial.isAnonymous));
+      } else {
+        setSubmitInitialCategory(null);
+        setSubmitInitialContent('');
+        setSubmitInitialAnonymous(false);
+      }
+      setIsSubmitDialogOpen(true);
+    },
+    [],
+  );
+
+  const closeSubmitDialog = useCallback(() => {
+    setIsSubmitDialogOpen(false);
+    setSubmitInitialCategory(null);
+    setSubmitInitialContent('');
+    setSubmitInitialAnonymous(false);
+  }, []);
+
+  const openPrayerFocus = useCallback(
+    (options?: { source?: PrayerFocusSource; initialPrayerId?: string | null }) => {
+      setPrayerFocus({
+        open: true,
+        source: options?.source ?? 'wall',
+        initialPrayerId: options?.initialPrayerId ?? null,
+      });
+    },
+    [],
+  );
+
+  const closePrayerFocus = useCallback(() => {
+    setPrayerFocus((prev) => ({ ...prev, open: false }));
+  }, []);
+
+  const submitPrayer = useCallback(
+    async (input: CreatePrayerInput): Promise<PrayerRequestView> => {
+      const created = await repository.createPrayer(input);
+      setPrayers((prev) => [created, ...prev]);
+      setMyPrayers((prev) => [created, ...prev]);
+      toast.success('Your prayer request has been shared.', {
+        description: 'You are not alone.',
+      });
+      return created;
+    },
+    [repository],
+  );
+
+  const markAnswered = useCallback(
+    async (input: MarkPrayerAnsweredInput): Promise<PrayerRequestView> => {
+      const updated = await repository.markPrayerAnswered(input);
+      setPrayers((prev) => prev.filter((item) => item.id !== updated.id));
+      setSavedOrderIds((prev) => prev.filter((id) => id !== updated.id));
+      setMyPrayers((prev) => {
+        const exists = prev.some((item) => item.id === updated.id);
+        return exists
+          ? prev.map((item) => (item.id === updated.id ? updated : item))
+          : [updated, ...prev];
+      });
+      toast.success('Praise God! Marked as answered.', {
+        description: 'An active prayer slot on this device is now free.',
+      });
+      return updated;
+    },
+    [repository],
+  );
+
+  const deletePrayer = useCallback(
+    async (prayerRequestId: string): Promise<void> => {
+      await repository.deletePrayerPermanently(prayerRequestId);
+      setPrayers((prev) => prev.filter((item) => item.id !== prayerRequestId));
+      setSavedOrderIds((prev) => prev.filter((id) => id !== prayerRequestId));
+      setMyPrayers((prev) => prev.filter((item) => item.id !== prayerRequestId));
+      toast.success('Prayer request permanently deleted.');
+    },
+    [repository],
+  );
+
+  const togglePraying = useCallback(
+    async (prayerRequestId: string): Promise<void> => {
+      const actionKey = `pray:${prayerRequestId}`;
+      if (inFlightActionsRef.current.has(actionKey)) {
+        return;
+      }
+      const snapshot = prayers;
+      const target = prayers.find((item) => item.id === prayerRequestId);
+      if (!target) {
+        return;
+      }
+
+      inFlightActionsRef.current.add(actionKey);
+      const optimisticHasPrayed = !target.hasPrayed;
+      const optimisticCount = Math.max(
+        0,
+        target.prayingCount + (optimisticHasPrayed ? 1 : -1),
+      );
+
+      setPrayers((prev) =>
+        prev.map((item) =>
+          item.id === prayerRequestId
+            ? {
+                ...item,
+                hasPrayed: optimisticHasPrayed,
+                prayingCount: optimisticCount,
+              }
+            : item,
+        ),
+      );
+
+      try {
+        const result = await repository.toggleAcknowledgment(prayerRequestId);
+        setPrayers((prev) =>
+          prev.map((item) =>
+            item.id === prayerRequestId
+              ? {
+                  ...item,
+                  hasPrayed: result.hasPrayed,
+                  prayingCount: result.prayingCount,
+                }
+              : item,
+          ),
+        );
+        setMyPrayers((prev) =>
+          prev.map((item) =>
+            item.id === prayerRequestId
+              ? {
+                  ...item,
+                  hasPrayed: result.hasPrayed,
+                  prayingCount: result.prayingCount,
+                }
+              : item,
+          ),
+        );
+        if (result.hasPrayed) {
+          toast.success('Added your prayer for this request.');
+        } else {
+          toast('Removed your prayer acknowledgment.');
+        }
+      } catch (err) {
+        setPrayers(snapshot);
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Unable to update your prayer acknowledgment.',
+        );
+      } finally {
+        inFlightActionsRef.current.delete(actionKey);
+      }
+    },
+    [prayers, repository],
+  );
+
+  const toggleSave = useCallback(
+    async (prayerRequestId: string): Promise<void> => {
+      const actionKey = `save:${prayerRequestId}`;
+      if (inFlightActionsRef.current.has(actionKey)) {
+        return;
+      }
+      const snapshotPrayers = prayers;
+      const snapshotSavedOrder = savedOrderIds;
+      const target = prayers.find((item) => item.id === prayerRequestId);
+      if (!target) {
+        return;
+      }
+
+      inFlightActionsRef.current.add(actionKey);
+      const optimisticSaved = !target.isSaved;
+      setPrayers((prev) =>
+        prev.map((item) =>
+          item.id === prayerRequestId
+            ? {
+                ...item,
+                isSaved: optimisticSaved,
+                savedAt: optimisticSaved ? new Date().toISOString() : null,
+              }
+            : item,
+        ),
+      );
+      setSavedOrderIds((prev) =>
+        optimisticSaved
+          ? [prayerRequestId, ...prev.filter((id) => id !== prayerRequestId)]
+          : prev.filter((id) => id !== prayerRequestId),
+      );
+
+      try {
+        const result = await repository.toggleSaved(prayerRequestId);
+        setPrayers((prev) =>
+          prev.map((item) =>
+            item.id === prayerRequestId
+              ? {
+                  ...item,
+                  isSaved: result.isSaved,
+                  savedAt: result.savedAt,
+                }
+              : item,
+          ),
+        );
+        if (result.isSaved) {
+          toast.success('Saved to your personal prayer list.');
+        } else {
+          toast('Removed from your saved prayers.');
+        }
+      } catch (err) {
+        setPrayers(snapshotPrayers);
+        setSavedOrderIds(snapshotSavedOrder);
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Unable to update your saved prayers.',
+        );
+      } finally {
+        inFlightActionsRef.current.delete(actionKey);
+      }
+    },
+    [prayers, savedOrderIds, repository],
+  );
+
+  const selectEncouragement = useCallback(
+    async (
+      prayerRequestId: string,
+      message: EncouragementMessage,
+    ): Promise<void> => {
+      const snapshot = prayers;
+      const target = prayers.find((item) => item.id === prayerRequestId);
+      if (!target) {
+        return;
+      }
+
+      const nextMessage = target.myEncouragement === message ? null : message;
+      const nextCounts = { ...target.encouragements };
+      if (target.myEncouragement) {
+        nextCounts[target.myEncouragement] = Math.max(
+          0,
+          (nextCounts[target.myEncouragement] ?? 1) - 1,
+        );
+      }
+      if (nextMessage) {
+        nextCounts[nextMessage] = (nextCounts[nextMessage] ?? 0) + 1;
+      }
+      const nextTotal = Math.max(
+        0,
+        target.totalEncouragements +
+          (target.myEncouragement ? -1 : 0) +
+          (nextMessage ? 1 : 0),
+      );
+
+      setPrayers((prev) =>
+        prev.map((item) =>
+          item.id === prayerRequestId
+            ? {
+                ...item,
+                encouragements: nextCounts,
+                totalEncouragements: nextTotal,
+                myEncouragement: nextMessage,
+              }
+            : item,
+        ),
+      );
+
+      try {
+        const result = await repository.setEncouragement(
+          prayerRequestId,
+          nextMessage,
+        );
+        setPrayers((prev) =>
+          prev.map((item) =>
+            item.id === prayerRequestId
+              ? {
+                  ...item,
+                  encouragements: result.encouragements,
+                  totalEncouragements: result.totalEncouragements,
+                  myEncouragement: result.myEncouragement,
+                }
+              : item,
+          ),
+        );
+        if (result.myEncouragement) {
+          toast.success('Sent your encouragement.', {
+            description: result.myEncouragement,
+          });
+        } else {
+          toast('Removed your encouragement.');
+        }
+      } catch (err) {
+        setPrayers(snapshot);
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : 'Unable to update your encouragement right now.',
+        );
+      }
+    },
+    [prayers, repository],
+  );
+
+  const reportPrayer = useCallback(
+    async (input: CreateModerationReportInput): Promise<void> => {
+      await repository.reportPrayer(input);
+      setPrayers((prev) =>
+        prev.map((item) =>
+          item.id === input.prayerRequestId
+            ? { ...item, hasReported: true }
+            : item,
+        ),
+      );
+      toast.success('Thank you. This request has been flagged for pastoral review.');
+    },
+    [repository],
+  );
+
+  const savedPrayers = useMemo(() => {
+    const map = new Map(prayers.map((item) => [item.id, item]));
+    const ordered: PrayerRequestView[] = [];
+    for (const id of savedOrderIds) {
+      const found = map.get(id);
+      if (found && found.isSaved) {
+        ordered.push(found);
+      }
+    }
+    return ordered;
+  }, [prayers, savedOrderIds]);
+
+  const myActivePrayers = useMemo(
+    () => myPrayers.filter((item) => item.status === 'active'),
+    [myPrayers],
+  );
+
+  const myAnsweredPrayers = useMemo(
+    () => myPrayers.filter((item) => item.status === 'answered'),
+    [myPrayers],
+  );
+
+  const activeSlotCount = myActivePrayers.length;
+  const hasReachedActiveLimit = activeSlotCount >= MAX_ACTIVE_PRAYERS_PER_DEVICE;
+
+  const getPrayerById = useCallback(
+    (id: string) =>
+      prayers.find((item) => item.id === id) ??
+      myPrayers.find((item) => item.id === id),
+    [prayers, myPrayers],
+  );
+
+  const value = useMemo<PrayerContextValue>(
+    () => ({
+      prayers,
+      savedPrayers,
+      myPrayers,
+      myActivePrayers,
+      myAnsweredPrayers,
+      activeSlotCount,
+      maxActiveSlots: MAX_ACTIVE_PRAYERS_PER_DEVICE,
+      hasReachedActiveLimit,
+      isLoading,
+      error,
+      isSubmitDialogOpen,
+      submitInitialCategory,
+      submitInitialContent,
+      submitInitialAnonymous,
+      prayerFocus,
+      openSubmitDialog,
+      closeSubmitDialog,
+      openPrayerFocus,
+      closePrayerFocus,
+      refresh: loadData,
+      submitPrayer,
+      markAnswered,
+      deletePrayer,
+      togglePraying,
+      toggleSave,
+      selectEncouragement,
+      reportPrayer,
+      getPrayerById,
+    }),
+    [
+      prayers,
+      savedPrayers,
+      myPrayers,
+      myActivePrayers,
+      myAnsweredPrayers,
+      activeSlotCount,
+      hasReachedActiveLimit,
+      isLoading,
+      error,
+      isSubmitDialogOpen,
+      submitInitialCategory,
+      submitInitialContent,
+      submitInitialAnonymous,
+      prayerFocus,
+      openSubmitDialog,
+      closeSubmitDialog,
+      openPrayerFocus,
+      closePrayerFocus,
+      loadData,
+      submitPrayer,
+      markAnswered,
+      deletePrayer,
+      togglePraying,
+      toggleSave,
+      selectEncouragement,
+      reportPrayer,
+      getPrayerById,
+    ],
+  );
+
+  return <PrayerContext.Provider value={value}>{children}</PrayerContext.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function usePrayers(): PrayerContextValue {
+  const ctx = useContext(PrayerContext);
+  if (!ctx) {
+    throw new Error('usePrayers must be used within a PrayerProvider.');
+  }
+  return ctx;
+}
