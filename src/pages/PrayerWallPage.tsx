@@ -26,7 +26,6 @@ import { PrayerCard } from '@/features/prayer-wall/components/PrayerCard';
 import { PrayerDetailDialog } from '@/features/prayer-wall/components/PrayerDetailDialog';
 import { PrayerWallSkeleton } from '@/features/prayer-wall/components/PrayerWallSkeleton';
 import { usePrayers } from '@/hooks/usePrayers';
-import { activeStorageMode } from '@/services';
 import { cn } from '@/lib/utils';
 import type {
   PrayerFilterCategory,
@@ -40,7 +39,6 @@ export function PrayerWallPage() {
   const {
     prayers,
     isLoading,
-    liveStatus,
     error,
     refresh,
     openSubmitDialog,
@@ -139,30 +137,9 @@ export function PrayerWallPage() {
       {/* Compact Page Header */}
       <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-3xl font-semibold text-foreground sm:text-[2.15rem]">
-              Community Prayer Wall
-            </h1>
-            {activeStorageMode === 'supabase' ? (
-              liveStatus === 'live' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-leaf/30 bg-leaf-soft/70 px-2.5 py-0.5 text-[11px] font-medium text-leaf-foreground">
-                  <span
-                    className="h-1.5 w-1.5 rounded-full bg-leaf"
-                    aria-hidden="true"
-                  />
-                  Live
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  <span
-                    className="h-1.5 w-1.5 rounded-full bg-primary/60"
-                    aria-hidden="true"
-                  />
-                  Auto-updating
-                </span>
-              )
-            ) : null}
-          </div>
+          <h1 className="text-3xl font-semibold text-foreground sm:text-[2.15rem]">
+            Community Prayer Wall
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             ICOC East Pasig &middot;{' '}
             {isLoading
