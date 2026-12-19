@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  CheckCircle2,
   Clock,
   FilterX,
   HandHeart,
@@ -8,6 +9,7 @@ import {
   List,
   Plus,
   Search,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -21,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { AnsweredPrayerCard } from '@/features/prayer-wall/components/AnsweredPrayerCard';
 import { CategoryFilterBar } from '@/features/prayer-wall/components/CategoryFilterBar';
 import { PrayerCard } from '@/features/prayer-wall/components/PrayerCard';
 import { PrayerDetailDialog } from '@/features/prayer-wall/components/PrayerDetailDialog';
@@ -34,10 +37,12 @@ import type {
 } from '@/types/prayer';
 
 type ViewDensity = 'grid' | 'list';
+type WallTab = 'active' | 'answered';
 
 export function PrayerWallPage() {
   const {
     prayers,
+    answeredPrayers,
     isLoading,
     error,
     refresh,
@@ -48,6 +53,8 @@ export function PrayerWallPage() {
   } = usePrayers();
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: WallTab =
+    searchParams.get('tab') === 'answered' ? 'answered' : 'active';
   const [selectedCategory, setSelectedCategory] =
     useState<PrayerFilterCategory>('All');
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
@@ -55,6 +62,19 @@ export function PrayerWallPage() {
   const [viewMode, setViewMode] = useState<ViewDensity>('grid');
   const [selectedPrayerId, setSelectedPrayerId] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const handleTabChange = useCallback(
+    (nextTab: WallTab) => {
+      const next = new URLSearchParams(searchParams);
+      if (nextTab === 'answered') {
+        next.set('tab', 'answered');
+      } else {
+        next.delete('tab');
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
 
   useEffect(() => {
     const queryFromUrl = searchParams.get('q');
@@ -122,13 +142,57 @@ export function PrayerWallPage() {
     return sorted;
   }, [prayers, selectedCategory, normalizedQuery, sortBy]);
 
+  const filteredAnsweredPrayers = useMemo(() => {
+    const byCategory =
+      selectedCategory === 'All'
+        ? answeredPrayers
+        : answeredPrayers.filter((prayer) => prayer.category === selectedCategory);
+
+    if (!normalizedQuery) {
+      return byCategory;
+    }
+
+    return byCategory.filter((prayer) => {
+      const authorText = prayer.isAnonymous
+        ? 'anonymous'
+        : (prayer.displayName ?? '').toLowerCase();
+      return (
+        prayer.content.toLowerCase().includes(normalizedQuery) ||
+        (prayer.praiseNote ?? '').toLowerCase().includes(normalizedQuery) ||
+        authorText.includes(normalizedQuery) ||
+        prayer.category.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [answeredPrayers, selectedCategory, normalizedQuery]);
+
   const selectedPrayer = selectedPrayerId
     ? prayers.find((item) => item.id === selectedPrayerId) ?? null
     : null;
 
-  const handleOpenDetails = (prayer: PrayerRequestView) => {
+  const handleOpenDetails = useCallback((prayer: PrayerRequestView) => {
     setSelectedPrayerId(prayer.id);
-  };
+  }, []);
+
+  const handleTogglePraying = useCallback(
+    (id: string) => {
+      void togglePraying(id);
+    },
+    [togglePraying],
+  );
+
+  const handleToggleSave = useCallback(
+    (id: string) => {
+      void toggleSave(id);
+    },
+    [toggleSave],
+  );
+
+  const handleOpenFocus = useCallback(
+    (prayerId: string) => {
+      openPrayerFocus({ source: 'wall', initialPrayerId: prayerId });
+    },
+    [openPrayerFocus],
+  );
 
   const hasSearchFilter = normalizedQuery.length > 0;
 
@@ -171,10 +235,65 @@ export function PrayerWallPage() {
         </div>
       </header>
 
+      {/* Segmented Wall Tabs: Active Requests vs Public Top-20 Answered Prayers */}
+      <div
+        role="tablist"
+        aria-label="Prayer wall views"
+        className="mt-6 inline-flex flex-wrap rounded-xl border border-border bg-surface-subtle/70 p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'active'}
+          onClick={() => handleTabChange('active')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer',
+            activeTab === 'active'
+              ? 'bg-surface text-primary shadow-[var(--shadow-subtle)]'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <HandHeart className="h-4 w-4" aria-hidden="true" />
+          <span>Active Requests ({prayers.length})</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'answered'}
+          onClick={() => handleTabChange('answered')}
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer',
+            activeTab === 'answered'
+              ? 'bg-surface text-leaf-foreground shadow-[var(--shadow-subtle)]'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+          <span>Answered Prayers ({answeredPrayers.length})</span>
+        </button>
+      </div>
+
+      {/* Praise Wall Banner when viewing Answered Prayers */}
+      {activeTab === 'answered' ? (
+        <div className="mt-4 flex items-start gap-3 rounded-xl border border-leaf/30 bg-leaf-soft/50 px-4 py-3 text-sm text-foreground">
+          <Sparkles
+            className="mt-0.5 h-4 w-4 shrink-0 text-leaf-foreground"
+            aria-hidden="true"
+          />
+          <p className="leading-relaxed">
+            <span className="font-semibold text-leaf-foreground">
+              Praise Wall
+            </span>{' '}
+            &mdash; Top 20 most recent answered prayers from ICOC East Pasig,
+            ordered by date answered.
+          </p>
+        </div>
+      ) : null}
+
       {/* Unified Compact Toolbar */}
       <section
         aria-label="Search, sort, and view options"
-        className="mt-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
+        className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
         <div className="relative w-full md:max-w-sm">
           <Search
@@ -188,11 +307,13 @@ export function PrayerWallPage() {
             onChange={(event) => {
               const next = event.target.value;
               setSearchQuery(next);
+              const params = new URLSearchParams(searchParams);
               if (next.trim()) {
-                setSearchParams({ q: next }, { replace: true });
+                params.set('q', next);
               } else {
-                setSearchParams({}, { replace: true });
+                params.delete('q');
               }
+              setSearchParams(params, { replace: true });
             }}
             placeholder="Search by keyword or name..."
             aria-label="Search prayer requests"
@@ -203,7 +324,9 @@ export function PrayerWallPage() {
               type="button"
               onClick={() => {
                 setSearchQuery('');
-                setSearchParams({}, { replace: true });
+                const params = new URLSearchParams(searchParams);
+                params.delete('q');
+                setSearchParams(params, { replace: true });
               }}
               aria-label="Clear search"
               className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-surface-subtle hover:text-foreground cursor-pointer"
@@ -221,27 +344,33 @@ export function PrayerWallPage() {
         </div>
 
         <div className="flex items-center justify-between gap-2.5 md:justify-end">
-          <div className="flex items-center gap-2">
-            <label
-              htmlFor="sort-prayers"
-              className="shrink-0 text-xs font-medium text-muted-foreground"
-            >
-              Sort
-            </label>
-            <Select
-              value={sortBy}
-              onValueChange={(value) => setSortBy(value as PrayerSortOption)}
-            >
-              <SelectTrigger id="sort-prayers" className="h-9 w-[160px] text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="newest">Newest first</SelectItem>
-                <SelectItem value="needs-prayer">Needs prayer</SelectItem>
-                <SelectItem value="most-prayed">Most prayed for</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {activeTab === 'active' ? (
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="sort-prayers"
+                className="shrink-0 text-xs font-medium text-muted-foreground"
+              >
+                Sort
+              </label>
+              <Select
+                value={sortBy}
+                onValueChange={(value) => setSortBy(value as PrayerSortOption)}
+              >
+                <SelectTrigger id="sort-prayers" className="h-9 w-[160px] text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="newest">Newest first</SelectItem>
+                  <SelectItem value="needs-prayer">Needs prayer</SelectItem>
+                  <SelectItem value="most-prayed">Most prayed for</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <span className="text-xs font-medium text-muted-foreground">
+              Sorted by date answered (newest first)
+            </span>
+          )}
 
           <div
             role="group"
@@ -285,16 +414,69 @@ export function PrayerWallPage() {
         <CategoryFilterBar
           selectedCategory={selectedCategory}
           onSelectCategory={setSelectedCategory}
-          prayers={prayers}
+          prayers={activeTab === 'active' ? prayers : answeredPrayers}
         />
       </section>
 
       {/* Prayer Wall Feed */}
-      <section aria-label="Prayer requests" className="mt-6">
+      <section
+        aria-label={
+          activeTab === 'active' ? 'Prayer requests' : 'Answered prayers'
+        }
+        className="mt-6"
+      >
         {isLoading ? (
           <PrayerWallSkeleton count={6} />
         ) : error ? (
           <ErrorState message={error} onRetry={() => void refresh()} />
+        ) : activeTab === 'answered' ? (
+          answeredPrayers.length === 0 ? (
+            <EmptyState
+              icon={Sparkles}
+              title="No answered prayers shared yet."
+              description="When God answers a prayer, mark it as answered from My Prayers to celebrate His faithfulness with our church family."
+            />
+          ) : filteredAnsweredPrayers.length === 0 ? (
+            <EmptyState
+              icon={FilterX}
+              title={
+                hasSearchFilter
+                  ? 'No answered prayers match your search.'
+                  : 'No answered prayers found in this category.'
+              }
+              description="Try another keyword or clear your filters to see the latest answered prayers."
+              action={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedCategory('All');
+                    setSearchQuery('');
+                    const params = new URLSearchParams(searchParams);
+                    params.delete('q');
+                    setSearchParams(params, { replace: true });
+                  }}
+                >
+                  Show all answered prayers
+                </Button>
+              }
+            />
+          ) : (
+            <div
+              className={
+                viewMode === 'grid'
+                  ? 'grid gap-4 md:grid-cols-2 lg:grid-cols-3'
+                  : 'mx-auto max-w-3xl space-y-3'
+              }
+            >
+              {filteredAnsweredPrayers.map((prayer) => (
+                <AnsweredPrayerCard
+                  key={prayer.id}
+                  prayer={prayer}
+                  density={viewMode}
+                />
+              ))}
+            </div>
+          )
         ) : prayers.length === 0 ? (
           <EmptyState
             icon={HandHeart}
@@ -361,9 +543,10 @@ export function PrayerWallPage() {
                   key={prayer.id}
                   prayer={prayer}
                   density={viewMode}
-                  onTogglePraying={(id) => void togglePraying(id)}
-                  onToggleSave={(id) => void toggleSave(id)}
+                  onTogglePraying={handleTogglePraying}
+                  onToggleSave={handleToggleSave}
                   onOpenDetails={handleOpenDetails}
+                  onOpenFocus={handleOpenFocus}
                 />
               ))}
             </div>

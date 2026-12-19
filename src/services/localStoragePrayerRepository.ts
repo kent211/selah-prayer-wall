@@ -7,6 +7,7 @@ import {
   MAX_ANSWERED_PRAYERS_PER_DEVICE,
   MAX_PRAISE_NOTE_LENGTH,
   PRAYER_CATEGORIES,
+  PUBLIC_ANSWERED_PRAYERS_LIMIT,
   RATE_LIMIT_MAX_SUBMISSIONS,
   RATE_LIMIT_WINDOW_MS,
   REPORT_RATE_LIMIT_MAX_PER_HOUR,
@@ -428,6 +429,37 @@ export class LocalStoragePrayerRepository implements PrayerRepository {
 
     return requests
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .map((req) =>
+        this.toView(
+          req,
+          acknowledgments,
+          encouragements,
+          savedPrayers,
+          reports,
+          participantId,
+          deviceId,
+        ),
+      );
+  }
+
+  async listAnsweredPrayers(
+    limit: number = PUBLIC_ANSWERED_PRAYERS_LIMIT,
+  ): Promise<PrayerRequestView[]> {
+    const participantId = this.getParticipantId();
+    const deviceId = this.getCurrentDeviceId();
+    const requests = this.readRequests().filter((req) => req.status === 'answered');
+    const acknowledgments = this.readAcknowledgments();
+    const encouragements = this.readEncouragements();
+    const savedPrayers = this.readSaved();
+    const reports = this.readReports();
+
+    return requests
+      .sort((a, b) => {
+        const aTime = new Date(a.answeredAt ?? a.updatedAt ?? a.createdAt).getTime();
+        const bTime = new Date(b.answeredAt ?? b.updatedAt ?? b.createdAt).getTime();
+        return bTime - aTime;
+      })
+      .slice(0, limit)
       .map((req) =>
         this.toView(
           req,

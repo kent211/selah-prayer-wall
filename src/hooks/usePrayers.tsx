@@ -9,7 +9,11 @@ import {
   type ReactNode,
 } from 'react';
 import { toast } from 'sonner';
-import { MAX_ACTIVE_PRAYERS_PER_DEVICE } from '@/lib/constants';
+import {
+  MAX_ACTIVE_PRAYERS_PER_DEVICE,
+  MAX_ANSWERED_PRAYERS_PER_DEVICE,
+  PUBLIC_ANSWERED_PRAYERS_LIMIT,
+} from '@/lib/constants';
 import type {
   LiveSyncStatus,
   PrayerRepository,
@@ -63,6 +67,9 @@ function readCachedSnapshot(): PrayerSnapshot | null {
     ) {
       return {
         prayers: parsed.prayers,
+        answeredPrayers: Array.isArray(parsed.answeredPrayers)
+          ? parsed.answeredPrayers
+          : [],
         savedOrderIds: parsed.savedOrderIds,
         myPrayers: parsed.myPrayers,
       };
@@ -86,6 +93,7 @@ function writeCachedSnapshot(snapshot: PrayerSnapshot): void {
 
 interface PrayerContextValue {
   prayers: PrayerRequestView[];
+  answeredPrayers: PrayerRequestView[];
   savedPrayers: PrayerRequestView[];
   myPrayers: PrayerRequestView[];
   myActivePrayers: PrayerRequestView[];
@@ -93,6 +101,9 @@ interface PrayerContextValue {
   activeSlotCount: number;
   maxActiveSlots: number;
   hasReachedActiveLimit: boolean;
+  answeredSlotCount: number;
+  maxAnsweredSlots: number;
+  hasReachedAnsweredLimit: boolean;
   isLoading: boolean;
   liveStatus: LiveSyncStatus;
   error: string | null;
@@ -140,6 +151,9 @@ export function PrayerProvider({
   const [prayers, setPrayers] = useState<PrayerRequestView[]>(
     () => initialCache?.prayers ?? [],
   );
+  const [answeredPrayers, setAnsweredPrayers] = useState<PrayerRequestView[]>(
+    () => initialCache?.answeredPrayers ?? [],
+  );
   const [myPrayers, setMyPrayers] = useState<PrayerRequestView[]>(
     () => initialCache?.myPrayers ?? [],
   );
@@ -164,6 +178,7 @@ export function PrayerProvider({
   });
   const inFlightActionsRef = useRef<Set<string>>(new Set());
   const lastRefreshAtRef = useRef<number>(0);
+  const lastLocalMutationAtRef = useRef<number>(0);
   const lastSnapshotKeyRef = useRef<string>(
     initialCache ? JSON.stringify(initialCache) : '',
   );
@@ -180,13 +195,15 @@ export function PrayerProvider({
         if (typeof repository.loadSnapshot === 'function') {
           nextSnapshot = await repository.loadSnapshot();
         } else {
-          const [allPrayers, saved, mine] = await Promise.all([
+          const [allPrayers, allAnswered, saved, mine] = await Promise.all([
             repository.listPrayers(),
+            repository.listAnsweredPrayers(PUBLIC_ANSWERED_PRAYERS_LIMIT),
             repository.listSavedPrayers(),
             repository.listMyPrayers(),
           ]);
           nextSnapshot = {
             prayers: allPrayers,
+            answeredPrayers: allAnswered,
             savedOrderIds: saved.map((item) => item.id),
             myPrayers: mine,
           };
@@ -196,6 +213,7 @@ export function PrayerProvider({
         if (!silent || nextKey !== lastSnapshotKeyRef.current) {
           lastSnapshotKeyRef.current = nextKey;
           setPrayers(nextSnapshot.prayers);
+          setAnsweredPrayers(nextSnapshot.answeredPrayers);
           setSavedOrderIds(nextSnapshot.savedOrderIds);
           setMyPrayers(nextSnapshot.myPrayers);
           if (repository === defaultRepository) {
@@ -226,6 +244,9 @@ export function PrayerProvider({
 
   useEffect(() => {
     const unsubscribe = repository.subscribeToChanges?.(() => {
+      if (Date.now() - lastLocalMutationAtRef.current < 1_200) {
+        return;
+      }
       void loadData({ silent: true });
     }, setLiveStatus);
 
@@ -269,7 +290,7 @@ export function PrayerProvider({
       return undefined;
     }
 
-    const intervalMs = liveStatus === 'live' ? 45_000 : 12_000;
+    const intervalMs = liveStatus === 'live' ? 120_000 : 12_000;
     const timer = window.setInterval(() => {
       if (
         typeof document !== 'undefined' &&
@@ -331,7 +352,9 @@ export function PrayerProvider({
 
   const submitPrayer = useCallback(
     async (input: CreatePrayerInput): Promise<PrayerRequestView> => {
+      lastLocalMutationAtRef.current = Date.now();
       const created = await repository.createPrayer(input);
+      lastLocalMutationAtRef.current = Date.now();
       setPrayers((prev) => [created, ...prev]);
       setMyPrayers((prev) => [created, ...prev]);
       toast.success('Your prayer request has been shared.', {
@@ -344,9 +367,17 @@ export function PrayerProvider({
 
   const markAnswered = useCallback(
     async (input: MarkPrayerAnsweredInput): Promise<PrayerRequestView> => {
+      lastLocalMutationAtRef.current = Date.now();
       const updated = await repository.markPrayerAnswered(input);
+      lastLocalMutationAtRef.current = Date.now();
       setPrayers((prev) => prev.filter((item) => item.id !== updated.id));
       setSavedOrderIds((prev) => prev.filter((id) => id !== updated.id));
+      setAnsweredPrayers((prev) =>
+        [updated, ...prev.filter((item) => item.id !== updated.id)].slice(
+          0,
+          PUBLIC_ANSWERED_PRAYERS_LIMIT,
+        ),
+      );
       setMyPrayers((prev) => {
         const exists = prev.some((item) => item.id === updated.id);
         return exists
@@ -363,8 +394,13 @@ export function PrayerProvider({
 
   const deletePrayer = useCallback(
     async (prayerRequestId: string): Promise<void> => {
+      lastLocalMutationAtRef.current = Date.now();
       await repository.deletePrayerPermanently(prayerRequestId);
+      lastLocalMutationAtRef.current = Date.now();
       setPrayers((prev) => prev.filter((item) => item.id !== prayerRequestId));
+      setAnsweredPrayers((prev) =>
+        prev.filter((item) => item.id !== prayerRequestId),
+      );
       setSavedOrderIds((prev) => prev.filter((id) => id !== prayerRequestId));
       setMyPrayers((prev) => prev.filter((item) => item.id !== prayerRequestId));
       toast.success('Prayer request permanently deleted.');
@@ -404,7 +440,9 @@ export function PrayerProvider({
       );
 
       try {
+        lastLocalMutationAtRef.current = Date.now();
         const result = await repository.toggleAcknowledgment(prayerRequestId);
+        lastLocalMutationAtRef.current = Date.now();
         setPrayers((prev) =>
           prev.map((item) =>
             item.id === prayerRequestId
@@ -479,7 +517,9 @@ export function PrayerProvider({
       );
 
       try {
+        lastLocalMutationAtRef.current = Date.now();
         const result = await repository.toggleSaved(prayerRequestId);
+        lastLocalMutationAtRef.current = Date.now();
         setPrayers((prev) =>
           prev.map((item) =>
             item.id === prayerRequestId
@@ -554,10 +594,12 @@ export function PrayerProvider({
       );
 
       try {
+        lastLocalMutationAtRef.current = Date.now();
         const result = await repository.setEncouragement(
           prayerRequestId,
           nextMessage,
         );
+        lastLocalMutationAtRef.current = Date.now();
         setPrayers((prev) =>
           prev.map((item) =>
             item.id === prayerRequestId
@@ -622,23 +664,35 @@ export function PrayerProvider({
   );
 
   const myAnsweredPrayers = useMemo(
-    () => myPrayers.filter((item) => item.status === 'answered'),
+    () =>
+      myPrayers
+        .filter((item) => item.status === 'answered')
+        .sort((a, b) => {
+          const aTime = new Date(a.answeredAt ?? a.updatedAt ?? a.createdAt).getTime();
+          const bTime = new Date(b.answeredAt ?? b.updatedAt ?? b.createdAt).getTime();
+          return bTime - aTime;
+        }),
     [myPrayers],
   );
 
   const activeSlotCount = myActivePrayers.length;
   const hasReachedActiveLimit = activeSlotCount >= MAX_ACTIVE_PRAYERS_PER_DEVICE;
+  const answeredSlotCount = myAnsweredPrayers.length;
+  const hasReachedAnsweredLimit =
+    answeredSlotCount >= MAX_ANSWERED_PRAYERS_PER_DEVICE;
 
   const getPrayerById = useCallback(
     (id: string) =>
       prayers.find((item) => item.id === id) ??
+      answeredPrayers.find((item) => item.id === id) ??
       myPrayers.find((item) => item.id === id),
-    [prayers, myPrayers],
+    [prayers, answeredPrayers, myPrayers],
   );
 
   const value = useMemo<PrayerContextValue>(
     () => ({
       prayers,
+      answeredPrayers,
       savedPrayers,
       myPrayers,
       myActivePrayers,
@@ -646,6 +700,9 @@ export function PrayerProvider({
       activeSlotCount,
       maxActiveSlots: MAX_ACTIVE_PRAYERS_PER_DEVICE,
       hasReachedActiveLimit,
+      answeredSlotCount,
+      maxAnsweredSlots: MAX_ANSWERED_PRAYERS_PER_DEVICE,
+      hasReachedAnsweredLimit,
       isLoading,
       liveStatus,
       error,
@@ -670,12 +727,15 @@ export function PrayerProvider({
     }),
     [
       prayers,
+      answeredPrayers,
       savedPrayers,
       myPrayers,
       myActivePrayers,
       myAnsweredPrayers,
       activeSlotCount,
       hasReachedActiveLimit,
+      answeredSlotCount,
+      hasReachedAnsweredLimit,
       isLoading,
       liveStatus,
       error,

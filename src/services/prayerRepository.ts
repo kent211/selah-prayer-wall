@@ -28,6 +28,7 @@ export interface ReportPrayerResult {
 
 export interface PrayerSnapshot {
   prayers: PrayerRequestView[];
+  answeredPrayers: PrayerRequestView[];
   savedOrderIds: string[];
   myPrayers: PrayerRequestView[];
 }
@@ -44,6 +45,7 @@ export type LiveSyncStatus = 'live' | 'connecting' | 'polling';
 export interface PrayerRepository {
   getParticipantId(): string;
   listPrayers(): Promise<PrayerRequestView[]>;
+  listAnsweredPrayers(limit?: number): Promise<PrayerRequestView[]>;
   listMyPrayers(): Promise<PrayerRequestView[]>;
   getPrayerById(id: string): Promise<PrayerRequestView | null>;
   createPrayer(input: CreatePrayerInput): Promise<PrayerRequestView>;

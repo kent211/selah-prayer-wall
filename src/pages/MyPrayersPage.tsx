@@ -38,6 +38,9 @@ export function MyPrayersPage() {
     activeSlotCount,
     maxActiveSlots,
     hasReachedActiveLimit,
+    answeredSlotCount,
+    maxAnsweredSlots,
+    hasReachedAnsweredLimit,
     isLoading,
     error,
     refresh,
@@ -49,6 +52,10 @@ export function MyPrayersPage() {
   const [deleteTarget, setDeleteTarget] = useState<PrayerRequestView | null>(null);
 
   const slotPercent = Math.min(100, Math.round((activeSlotCount / maxActiveSlots) * 100));
+  const answeredPercent = Math.min(
+    100,
+    Math.round((answeredSlotCount / maxAnsweredSlots) * 100),
+  );
   const activeList = tab === 'active' ? myActivePrayers : myAnsweredPrayers;
 
   return (
@@ -75,46 +82,94 @@ export function MyPrayersPage() {
         </Button>
       </header>
 
-      {/* Per-device active quota meter */}
-      <section
-        aria-label="Active request limit for this device"
-        className="mt-7 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-subtle)]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <div className="inline-flex items-center gap-2 font-medium text-foreground">
-            <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>
-              {activeSlotCount} of {maxActiveSlots} active prayer requests used
-              on this device
+      {/* Per-device active or answered journal quota meter */}
+      {tab === 'active' ? (
+        <section
+          aria-label="Active request limit for this device"
+          className="mt-7 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-subtle)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="inline-flex items-center gap-2 font-medium text-foreground">
+              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <span>
+                {activeSlotCount} of {maxActiveSlots} active prayer requests used
+                on this device
+              </span>
+            </div>
+            <span
+              className={cn(
+                'text-xs font-medium tabular-nums',
+                hasReachedActiveLimit ? 'text-accent-foreground' : 'text-primary',
+              )}
+            >
+              {hasReachedActiveLimit
+                ? 'Limit reached — mark answered or delete to add more'
+                : `${maxActiveSlots - activeSlotCount} ${maxActiveSlots - activeSlotCount === 1 ? 'slot' : 'slots'} available`}
             </span>
           </div>
-          <span
-            className={cn(
-              'text-xs font-medium tabular-nums',
-              hasReachedActiveLimit ? 'text-accent-foreground' : 'text-primary',
-            )}
-          >
-            {hasReachedActiveLimit
-              ? 'Limit reached — mark answered or delete to add more'
-              : `${maxActiveSlots - activeSlotCount} ${maxActiveSlots - activeSlotCount === 1 ? 'slot' : 'slots'} available`}
-          </span>
-        </div>
 
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
-          <div
-            className={cn(
-              'h-full rounded-full transition-all duration-300',
-              hasReachedActiveLimit ? 'bg-accent' : 'bg-primary',
-            )}
-            style={{ width: `${slotPercent}%` }}
-          />
-        </div>
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
+            <div
+              className={cn(
+                'h-full rounded-full transition-all duration-300',
+                hasReachedActiveLimit ? 'bg-accent' : 'bg-primary',
+              )}
+              style={{ width: `${slotPercent}%` }}
+            />
+          </div>
 
-        <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-          Limiting active posts helps prevent spam and keeps our church&rsquo;s
-          free database clean and sustainable.
-        </p>
-      </section>
+          <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+            Limiting active posts helps prevent spam and keeps our church&rsquo;s
+            free database clean and sustainable.
+          </p>
+        </section>
+      ) : (
+        <section
+          aria-label="Answered prayers journal limit for this device"
+          className="mt-7 rounded-2xl border border-leaf/30 bg-surface p-5 shadow-[var(--shadow-subtle)]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div className="inline-flex items-center gap-2 font-medium text-foreground">
+              <Sparkles
+                className="h-4 w-4 text-leaf-foreground"
+                aria-hidden="true"
+              />
+              <span>
+                {answeredSlotCount} of {maxAnsweredSlots} answered prayers saved
+                on this device
+              </span>
+            </div>
+            <span
+              className={cn(
+                'text-xs font-medium tabular-nums',
+                hasReachedAnsweredLimit
+                  ? 'text-accent-foreground'
+                  : 'text-leaf-foreground',
+              )}
+            >
+              {hasReachedAnsweredLimit
+                ? 'Journal full — delete an older entry to save more'
+                : `${maxAnsweredSlots - answeredSlotCount} ${maxAnsweredSlots - answeredSlotCount === 1 ? 'slot' : 'slots'} remaining`}
+            </span>
+          </div>
+
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
+            <div
+              className={cn(
+                'h-full rounded-full transition-all duration-300',
+                hasReachedAnsweredLimit ? 'bg-accent' : 'bg-leaf',
+              )}
+              style={{ width: `${answeredPercent}%` }}
+            />
+          </div>
+
+          <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+            Keep up to {maxAnsweredSlots} answered prayers here to remember what
+            you prayed for and celebrate God&rsquo;s faithfulness. Delete older
+            entries permanently anytime to make room.
+          </p>
+        </section>
+      )}
 
       {/* Tabs */}
       <div
@@ -148,7 +203,7 @@ export function MyPrayersPage() {
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          Answered ({myAnsweredPrayers.length})
+          Answered ({answeredSlotCount} / {maxAnsweredSlots})
         </button>
       </div>
 

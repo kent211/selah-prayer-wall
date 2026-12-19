@@ -2,7 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   DUPLICATE_WINDOW_MS,
   MAX_ACTIVE_PRAYERS_PER_DEVICE,
+  MAX_ANSWERED_PRAYERS_PER_DEVICE,
   MAX_PRAISE_NOTE_LENGTH,
+  PUBLIC_ANSWERED_PRAYERS_LIMIT,
   RATE_LIMIT_MAX_SUBMISSIONS,
   RATE_LIMIT_WINDOW_MS,
 } from '@/lib/constants';
@@ -160,7 +162,7 @@ function formatSupabaseError(error: { message?: string; code?: string }): Error 
   }
   if (rawMessage.includes('ANSWERED_LIMIT_EXCEEDED')) {
     return new Error(
-      'You have 15 saved answered prayers. Please permanently delete an older answered prayer to free space.',
+      `You have ${MAX_ANSWERED_PRAYERS_PER_DEVICE} saved answered prayers. Please permanently delete an older answered prayer to free space.`,
     );
   }
   if (rawMessage.includes('WALL_CAPACITY_REACHED')) {
@@ -907,6 +909,74 @@ export class SupabasePrayerRepository implements PrayerRepository {
     };
   }
 
+  async listAnsweredPrayers(
+    limit: number = PUBLIC_ANSWERED_PRAYERS_LIMIT,
+  ): Promise<PrayerRequestView[]> {
+    const participantId = await this.getCurrentParticipantId();
+
+    const answeredRes = await this.client
+      .from('prayer_requests')
+      .select(MY_SELECT_COLUMNS)
+      .eq('status', 'answered')
+      .order('answered_at', { ascending: false })
+      .limit(limit);
+
+    if (answeredRes.error?.code === '42703') {
+      return [];
+    }
+    if (answeredRes.error) {
+      throw formatSupabaseError(answeredRes.error);
+    }
+
+    const rows = (answeredRes.data ?? []) as PrayerRequestRow[];
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const ids = rows.map((row) => row.id);
+    const [acksRes, encRes, savedRes, reportRows, ownedIds] = await Promise.all([
+      this.client
+        .from('prayer_acknowledgments')
+        .select('prayer_request_id, participant_id')
+        .in('prayer_request_id', ids),
+      this.client
+        .from('prayer_encouragements')
+        .select('prayer_request_id, participant_id, message')
+        .in('prayer_request_id', ids),
+      participantId
+        ? this.client
+            .from('saved_prayers')
+            .select('prayer_request_id, created_at')
+            .eq('participant_id', participantId)
+            .in('prayer_request_id', ids)
+        : Promise.resolve({ data: [] as SavedPrayerRow[], error: null }),
+      this.fetchMyReports(participantId, ids),
+      this.fetchMyOwnedIds(participantId),
+    ]);
+
+    if (acksRes.error) {
+      throw formatSupabaseError(acksRes.error);
+    }
+    if (encRes.error) {
+      throw formatSupabaseError(encRes.error);
+    }
+    if (savedRes.error) {
+      throw formatSupabaseError(savedRes.error);
+    }
+
+    return rows.map((row) =>
+      this.mapToView(
+        row,
+        (acksRes.data ?? []) as AcknowledgmentRow[],
+        (encRes.data ?? []) as EncouragementRow[],
+        (savedRes.data ?? []) as SavedPrayerRow[],
+        reportRows,
+        ownedIds,
+        participantId,
+      ),
+    );
+  }
+
   async loadSnapshot(): Promise<PrayerSnapshot> {
     if (this.inFlightSnapshot) {
       return this.inFlightSnapshot;
@@ -914,6 +984,26 @@ export class SupabasePrayerRepository implements PrayerRepository {
 
     const request = (async (): Promise<PrayerSnapshot> => {
       const participantId = await this.getCurrentParticipantId();
+
+      const fetchPublicAnsweredRows = async (): Promise<{
+        data: PrayerRequestRow[];
+        error: { message?: string; code?: string } | null;
+      }> => {
+        const res = await this.client
+          .from('prayer_requests')
+          .select(MY_SELECT_COLUMNS)
+          .eq('status', 'answered')
+          .order('answered_at', { ascending: false })
+          .limit(PUBLIC_ANSWERED_PRAYERS_LIMIT);
+
+        if (res.error?.code === '42703') {
+          return { data: [], error: null };
+        }
+        return {
+          data: (res.data ?? []) as PrayerRequestRow[],
+          error: res.error,
+        };
+      };
 
       const fetchMyRequestRows = async (): Promise<{
         data: PrayerRequestRow[];
@@ -948,33 +1038,44 @@ export class SupabasePrayerRepository implements PrayerRepository {
         };
       };
 
-      const [requestsRes, acksRes, encRes, savedRes, reportRows, myRowsRes] =
-        await Promise.all([
-          this.client
-            .from('prayer_requests')
-            .select(PUBLIC_SELECT_COLUMNS)
-            .eq('status', 'active')
-            .order('created_at', { ascending: false })
-            .limit(150),
-          this.client
-            .from('prayer_acknowledgments')
-            .select('prayer_request_id, participant_id'),
-          this.client
-            .from('prayer_encouragements')
-            .select('prayer_request_id, participant_id, message'),
-          participantId
-            ? this.client
-                .from('saved_prayers')
-                .select('prayer_request_id, created_at')
-                .eq('participant_id', participantId)
-                .order('created_at', { ascending: false })
-            : Promise.resolve({ data: [] as SavedPrayerRow[], error: null }),
-          this.fetchMyReports(participantId),
-          fetchMyRequestRows(),
-        ]);
+      const [
+        requestsRes,
+        answeredRes,
+        acksRes,
+        encRes,
+        savedRes,
+        reportRows,
+        myRowsRes,
+      ] = await Promise.all([
+        this.client
+          .from('prayer_requests')
+          .select(PUBLIC_SELECT_COLUMNS)
+          .eq('status', 'active')
+          .order('created_at', { ascending: false })
+          .limit(150),
+        fetchPublicAnsweredRows(),
+        this.client
+          .from('prayer_acknowledgments')
+          .select('prayer_request_id, participant_id'),
+        this.client
+          .from('prayer_encouragements')
+          .select('prayer_request_id, participant_id, message'),
+        participantId
+          ? this.client
+              .from('saved_prayers')
+              .select('prayer_request_id, created_at')
+              .eq('participant_id', participantId)
+              .order('created_at', { ascending: false })
+          : Promise.resolve({ data: [] as SavedPrayerRow[], error: null }),
+        this.fetchMyReports(participantId),
+        fetchMyRequestRows(),
+      ]);
 
       if (requestsRes.error) {
         throw formatSupabaseError(requestsRes.error);
+      }
+      if (answeredRes.error) {
+        throw formatSupabaseError(answeredRes.error);
       }
       if (acksRes.error) {
         throw formatSupabaseError(acksRes.error);
@@ -990,6 +1091,7 @@ export class SupabasePrayerRepository implements PrayerRepository {
       }
 
       const activeRows = (requestsRes.data ?? []) as PrayerRequestRow[];
+      const publicAnsweredRows = answeredRes.data;
       const ackRows = (acksRes.data ?? []) as AcknowledgmentRow[];
       const encRows = (encRes.data ?? []) as EncouragementRow[];
       const savedRows = (savedRes.data ?? []) as SavedPrayerRow[];
@@ -998,6 +1100,17 @@ export class SupabasePrayerRepository implements PrayerRepository {
 
       return {
         prayers: activeRows.map((row) =>
+          this.mapToView(
+            row,
+            ackRows,
+            encRows,
+            savedRows,
+            reportRows,
+            ownedIds,
+            participantId,
+          ),
+        ),
+        answeredPrayers: publicAnsweredRows.map((row) =>
           this.mapToView(
             row,
             ackRows,

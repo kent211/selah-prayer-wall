@@ -27,7 +27,8 @@ export function MarkAnsweredDialog({
   onOpenChange,
   onCompleted,
 }: MarkAnsweredDialogProps) {
-  const { markAnswered } = usePrayers();
+  const { markAnswered, hasReachedAnsweredLimit, maxAnsweredSlots } =
+    usePrayers();
   const [praiseNote, setPraiseNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,8 +82,10 @@ export function MarkAnsweredDialog({
             Mark as Answered
           </DialogTitle>
           <DialogDescription>
-            This moves the prayer off the public wall to your Answered Prayers
-            tab and frees up an active prayer slot on this device.
+            This moves the prayer to the public Answered Prayers wall (top 20
+            most recent) and saves it to your personal Answered Prayers journal
+            (up to {maxAnsweredSlots} on this device), freeing up an active
+            slot.
           </DialogDescription>
         </DialogHeader>
 
@@ -114,6 +117,17 @@ export function MarkAnsweredDialog({
             />
           </div>
 
+          {hasReachedAnsweredLimit ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-accent/40 bg-accent-soft px-3.5 py-2.5 text-sm text-accent-foreground"
+            >
+              You already have {maxAnsweredSlots} answered prayers saved on this
+              device. Please permanently delete an older answered prayer in My
+              Prayers to make room before saving another.
+            </div>
+          ) : null}
+
           {error ? (
             <div
               role="alert"
@@ -132,7 +146,10 @@ export function MarkAnsweredDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting || hasReachedAnsweredLimit}
+            >
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

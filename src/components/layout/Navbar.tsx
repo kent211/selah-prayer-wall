@@ -14,6 +14,24 @@ const NAV_LINKS = [
   { to: '/my-prayers', label: 'My Prayers' },
 ] as const;
 
+const prefetchedRoutes = new Set<string>();
+
+function prefetchRoute(to: string): void {
+  if (prefetchedRoutes.has(to)) {
+    return;
+  }
+  prefetchedRoutes.add(to);
+  if (to === '/') {
+    void import('@/pages/HomePage');
+  } else if (to === '/wall') {
+    void import('@/pages/PrayerWallPage');
+  } else if (to === '/saved') {
+    void import('@/pages/SavedPrayersPage');
+  } else if (to === '/my-prayers') {
+    void import('@/pages/MyPrayersPage');
+  }
+}
+
 export function Navbar() {
   const {
     savedPrayers,
@@ -73,6 +91,8 @@ export function Navbar() {
               key={link.to}
               to={link.to}
               end={link.to === '/'}
+              onMouseEnter={() => prefetchRoute(link.to)}
+              onFocus={() => prefetchRoute(link.to)}
               className={({ isActive }) =>
                 cn(
                   'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',

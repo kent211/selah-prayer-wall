@@ -1,11 +1,46 @@
 /// <reference types="vitest/config" />
 import path from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+function supabasePreconnectPlugin(supabaseUrl: string | undefined): Plugin {
+  let origin: string | null = null;
+  if (supabaseUrl) {
+    try {
+      const parsed = new URL(supabaseUrl.trim());
+      if (parsed.protocol === 'https:') {
+        origin = parsed.origin;
+      }
+    } catch {
+      origin = null;
+    }
+  }
+
+  return {
+    name: 'selah-supabase-preconnect',
+    transformIndexHtml(html) {
+      if (!origin) {
+        return html;
+      }
+      const tags = [
+        `    <link rel="preconnect" href="${origin}" crossorigin />`,
+        `    <link rel="dns-prefetch" href="${origin}" />`,
+      ].join('\n');
+      return html.replace('</head>', `${tags}\n  </head>`);
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      supabasePreconnectPlugin(env.VITE_SUPABASE_URL),
+    ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -64,4 +99,5 @@ export default defineConfig({
     globals: false,
     css: false,
   },
+  };
 });

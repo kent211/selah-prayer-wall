@@ -10,6 +10,7 @@ interface SavedPrayersListProps {
   onTogglePraying: (id: string) => void;
   onToggleSave: (id: string) => void;
   onOpenDetails: (prayer: PrayerRequestView) => void;
+  onOpenFocus?: (prayerId: string) => void;
 }
 
 export function SavedPrayersList({
@@ -17,6 +18,7 @@ export function SavedPrayersList({
   onTogglePraying,
   onToggleSave,
   onOpenDetails,
+  onOpenFocus,
 }: SavedPrayersListProps) {
   return (
     <div className="space-y-6">
@@ -51,6 +53,7 @@ export function SavedPrayersList({
               onTogglePraying={onTogglePraying}
               onToggleSave={onToggleSave}
               onOpenDetails={onOpenDetails}
+              onOpenFocus={onOpenFocus}
             />
           ))}
         </div>

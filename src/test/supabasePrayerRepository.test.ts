@@ -608,6 +608,7 @@ describe('SupabasePrayerRepository', () => {
     const snapshot = await repo.loadSnapshot();
 
     expect(snapshot.prayers.map((p) => p.id)).toEqual([created.id]);
+    expect(snapshot.answeredPrayers).toEqual([]);
     expect(snapshot.savedOrderIds).toEqual([created.id]);
     expect(snapshot.myPrayers.map((p) => p.id)).toEqual([created.id]);
     for (const cols of capturedSelects) {

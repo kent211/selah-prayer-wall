@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Clock } from 'lucide-react';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -26,9 +26,30 @@ export function SavedPrayersPage() {
     ? prayers.find((item) => item.id === selectedPrayerId) ?? null
     : null;
 
-  const handleOpenDetails = (prayer: PrayerRequestView) => {
+  const handleOpenDetails = useCallback((prayer: PrayerRequestView) => {
     setSelectedPrayerId(prayer.id);
-  };
+  }, []);
+
+  const handleTogglePraying = useCallback(
+    (id: string) => {
+      void togglePraying(id);
+    },
+    [togglePraying],
+  );
+
+  const handleToggleSave = useCallback(
+    (id: string) => {
+      void toggleSave(id);
+    },
+    [toggleSave],
+  );
+
+  const handleOpenFocus = useCallback(
+    (prayerId: string) => {
+      openPrayerFocus({ source: 'saved', initialPrayerId: prayerId });
+    },
+    [openPrayerFocus],
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
@@ -70,9 +91,10 @@ export function SavedPrayersPage() {
         ) : (
           <SavedPrayersList
             prayers={savedPrayers}
-            onTogglePraying={(id) => void togglePraying(id)}
-            onToggleSave={(id) => void toggleSave(id)}
+            onTogglePraying={handleTogglePraying}
+            onToggleSave={handleToggleSave}
             onOpenDetails={handleOpenDetails}
+            onOpenFocus={handleOpenFocus}
           />
         )}
       </section>

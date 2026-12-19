@@ -1,8 +1,8 @@
+import { memo } from 'react';
 import { Bookmark, Clock, EyeOff, HandHeart, MessageCircleHeart } from 'lucide-react';
 import { AnimatedCounter } from '@/components/shared/AnimatedCounter';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { usePrayers } from '@/hooks/usePrayers';
 import { CATEGORY_TONES, type CategoryTone } from '@/lib/constants';
 import { cn, formatFullDate, formatRelativeDate } from '@/lib/utils';
 import type { PrayerRequestView } from '@/types/prayer';
@@ -19,17 +19,18 @@ interface PrayerCardProps {
   onTogglePraying: (id: string) => void;
   onToggleSave: (id: string) => void;
   onOpenDetails: (prayer: PrayerRequestView) => void;
+  onOpenFocus?: (prayerId: string) => void;
   density?: 'grid' | 'list';
 }
 
-export function PrayerCard({
+export const PrayerCard = memo(function PrayerCard({
   prayer,
   onTogglePraying,
   onToggleSave,
   onOpenDetails,
+  onOpenFocus,
   density = 'grid',
 }: PrayerCardProps) {
-  const { openPrayerFocus } = usePrayers();
   const authorLabel = prayer.isAnonymous
     ? 'Anonymous'
     : prayer.displayName ?? 'Anonymous';
@@ -149,18 +150,18 @@ export function PrayerCard({
         </Button>
 
         <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Pray in focus mode for ${authorLabel}`}
-            title="Pray in focus mode"
-            onClick={() =>
-              openPrayerFocus({ source: 'wall', initialPrayerId: prayer.id })
-            }
-            className="h-8 w-8 text-muted-foreground hover:bg-primary-soft/60 hover:text-primary"
-          >
-            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
+          {onOpenFocus ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Pray in focus mode for ${authorLabel}`}
+              title="Pray in focus mode"
+              onClick={() => onOpenFocus(prayer.id)}
+              className="h-8 w-8 text-muted-foreground hover:bg-primary-soft/60 hover:text-primary"
+            >
+              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          ) : null}
           <Button
             variant="ghost"
             size="sm"
@@ -188,4 +189,4 @@ export function PrayerCard({
       </footer>
     </article>
   );
-}
+});

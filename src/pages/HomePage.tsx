@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
@@ -26,6 +26,7 @@ import { SpotlightCard } from '@/components/shared/SpotlightCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PrayerCommandBar } from '@/features/prayer-request/components/PrayerCommandBar';
+import { AnsweredPrayerCard } from '@/features/prayer-wall/components/AnsweredPrayerCard';
 import { PrayerCard } from '@/features/prayer-wall/components/PrayerCard';
 import { PrayerDetailDialog } from '@/features/prayer-wall/components/PrayerDetailDialog';
 import { PrayerWallSkeleton } from '@/features/prayer-wall/components/PrayerWallSkeleton';
@@ -81,6 +82,7 @@ const BENTO_TABS: ReadonlyArray<{
 export function HomePage() {
   const {
     prayers,
+    answeredPrayers,
     savedPrayers,
     activeSlotCount,
     maxActiveSlots,
@@ -125,9 +127,30 @@ export function HomePage() {
   const activeTabMeta =
     BENTO_TABS.find((item) => item.id === bentoTab) ?? BENTO_TABS[0];
 
-  const handleOpenDetails = (prayer: PrayerRequestView) => {
+  const handleOpenDetails = useCallback((prayer: PrayerRequestView) => {
     setSelectedPrayerId(prayer.id);
-  };
+  }, []);
+
+  const handleTogglePraying = useCallback(
+    (id: string) => {
+      void togglePraying(id);
+    },
+    [togglePraying],
+  );
+
+  const handleToggleSave = useCallback(
+    (id: string) => {
+      void toggleSave(id);
+    },
+    [toggleSave],
+  );
+
+  const handleOpenFocus = useCallback(
+    (prayerId: string) => {
+      openPrayerFocus({ source: 'wall', initialPrayerId: prayerId });
+    },
+    [openPrayerFocus],
+  );
 
   return (
     <div>
@@ -495,9 +518,10 @@ export function HomePage() {
                 <ScrollReveal key={prayer.id} delay={Math.min(index * 0.04, 0.16)}>
                   <PrayerCard
                     prayer={prayer}
-                    onTogglePraying={(id) => void togglePraying(id)}
-                    onToggleSave={(id) => void toggleSave(id)}
+                    onTogglePraying={handleTogglePraying}
+                    onToggleSave={handleToggleSave}
                     onOpenDetails={handleOpenDetails}
+                    onOpenFocus={handleOpenFocus}
                   />
                 </ScrollReveal>
               ))}
@@ -505,6 +529,48 @@ export function HomePage() {
           )}
         </div>
       </section>
+
+      {/* Public Answered Prayers Highlight (Top 3 of the latest 20) */}
+      {answeredPrayers.length > 0 ? (
+        <section
+          aria-labelledby="recent-answered-heading"
+          className="border-t border-border/80 bg-leaf-soft/30"
+        >
+          <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <div className="mb-6 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-leaf-foreground">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Praise Wall
+                </p>
+                <h2
+                  id="recent-answered-heading"
+                  className="mt-1 font-serif text-2xl font-semibold text-foreground sm:text-3xl"
+                >
+                  Recent answered prayers
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Celebrating how God has answered prayers across ICOC East Pasig.
+                </p>
+              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link to="/wall?tab=answered">
+                  View all answered ({answeredPrayers.length})
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {answeredPrayers.slice(0, 3).map((prayer, index) => (
+                <ScrollReveal key={prayer.id} delay={Math.min(index * 0.05, 0.15)}>
+                  <AnsweredPrayerCard prayer={prayer} />
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {/* Interactive Asymmetric Bento Grid with Tab Switcher & Mouse Spotlights */}
       <section

@@ -134,6 +134,10 @@ create index if not exists idx_prayer_requests_device_active
   on public.prayer_requests (device_id)
   where status = 'active' and device_id is not null;
 
+create index if not exists idx_prayer_requests_answered_at
+  on public.prayer_requests (answered_at desc)
+  where status = 'answered';
+
 create index if not exists idx_prayer_acks_request
   on public.prayer_acknowledgments (prayer_request_id);
 
@@ -291,8 +295,8 @@ begin
     where author_id = new.author_id
       and status = 'answered';
 
-    if answered_count >= 15 then
-      raise exception 'ANSWERED_LIMIT_EXCEEDED: You have 15 saved answered prayers. Please permanently delete an older answered prayer to free space.'
+    if answered_count >= 20 then
+      raise exception 'ANSWERED_LIMIT_EXCEEDED: You have 20 saved answered prayers. Please permanently delete an older answered prayer to free space.'
         using errcode = '22023';
     end if;
 
@@ -430,7 +434,7 @@ drop policy if exists "Public can read active prayer requests" on public.prayer_
 create policy "Public can read active prayer requests"
   on public.prayer_requests for select
   to anon, authenticated
-  using (status = 'active');
+  using (status in ('active', 'answered'));
 
 drop policy if exists "Authors can read their own prayer requests" on public.prayer_requests;
 create policy "Authors can read their own prayer requests"
