@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
-  Clock,
   EyeOff,
   PenLine,
   Search,
@@ -71,20 +70,18 @@ function detectSuggestedCategory(text: string): PrayerCategory {
 const QUICK_PILLS: ReadonlyArray<
   | { kind: 'category'; label: string; category: PrayerCategory }
   | { kind: 'anonymous'; label: string }
-  | { kind: 'focus'; label: string }
 > = [
   { kind: 'category', label: 'Health', category: 'Health' },
   { kind: 'category', label: 'Family', category: 'Family' },
   { kind: 'category', label: 'Studies', category: 'Studies' },
   { kind: 'category', label: 'Work & Career', category: 'Work and Career' },
   { kind: 'anonymous', label: 'Anonymous' },
-  { kind: 'focus', label: 'Pause & Pray' },
 ];
 
 export function PrayerCommandBar() {
   const navigate = useNavigate();
   const prefersReducedMotion = useReducedMotion();
-  const { openSubmitDialog, openPrayerFocus, prayers } = usePrayers();
+  const { openSubmitDialog, prayers } = usePrayers();
 
   const [draft, setDraft] = useState('');
   const [isAnonymousMode, setIsAnonymousMode] = useState(false);
@@ -169,7 +166,7 @@ export function PrayerCommandBar() {
           onSubmit={handleSubmit}
           className="rounded-[calc(1.125rem-1.5px)] bg-surface/95 p-3 backdrop-blur-md sm:p-4"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
               <PenLine className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -184,7 +181,7 @@ export function PrayerCommandBar() {
               onChange={(event) => setDraft(event.target.value)}
               placeholder={placeholder}
               autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none sm:text-[0.96rem]"
+              className="min-w-0 flex-1 bg-transparent text-base text-foreground placeholder:text-muted-foreground/80 focus:outline-none sm:text-[0.96rem]"
             />
 
             <button
@@ -206,9 +203,9 @@ export function PrayerCommandBar() {
             <Button
               type="submit"
               size="sm"
-              className="btn-tactile-glow h-9 shrink-0 px-3.5"
+              className="btn-tactile-glow h-9 shrink-0 rounded-full px-4"
             >
-              <span>Share</span>
+              <span>Post</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
@@ -224,7 +221,16 @@ export function PrayerCommandBar() {
                 <Badge variant={CATEGORY_TONES[suggestedCategory]}>
                   {suggestedCategory}
                 </Badge>
-                <span className="text-muted-foreground">
+                <button
+                  type="button"
+                  aria-pressed={isAnonymousMode}
+                  onClick={() => setIsAnonymousMode((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-subtle/70 px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground sm:hidden cursor-pointer"
+                >
+                  <EyeOff className="h-3 w-3" aria-hidden="true" />
+                  <span>{isAnonymousMode ? 'Anonymous' : 'Named'}</span>
+                </button>
+                <span className="hidden text-muted-foreground sm:inline">
                   &middot; {isAnonymousMode ? 'Anonymous' : 'With your name'}
                 </span>
               </div>
@@ -248,27 +254,13 @@ export function PrayerCommandBar() {
                 Quick actions:
               </span>
               {QUICK_PILLS.map((pill) => {
-                if (pill.kind === 'focus') {
-                  return (
-                    <button
-                      key={pill.label}
-                      type="button"
-                      disabled={prayers.length === 0}
-                      onClick={() => openPrayerFocus({ source: 'wall' })}
-                      className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary-soft/65 px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary-soft disabled:opacity-50 cursor-pointer"
-                    >
-                      <Clock className="h-3 w-3" aria-hidden="true" />
-                      {pill.label}
-                    </button>
-                  );
-                }
                 if (pill.kind === 'anonymous') {
                   return (
                     <button
                       key={pill.label}
                       type="button"
                       onClick={() => openSubmitDialog({ isAnonymous: true })}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-[#2E7BC7]/40 hover:bg-[#EBF4FC] hover:text-[#19548F] cursor-pointer"
                     >
                       <EyeOff className="h-3 w-3" aria-hidden="true" />
                       {pill.label}
@@ -280,7 +272,7 @@ export function PrayerCommandBar() {
                     key={pill.label}
                     type="button"
                     onClick={() => openSubmitDialog(pill.category)}
-                    className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-primary/40 hover:bg-primary-soft hover:text-primary cursor-pointer"
+                    className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-[#2E7BC7]/40 hover:bg-[#EBF4FC] hover:text-[#19548F] cursor-pointer"
                   >
                     {pill.label}
                   </button>

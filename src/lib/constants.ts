@@ -100,10 +100,13 @@ export const ENCOURAGEMENT_OPTIONS = [
 
 export type EncouragementOption = (typeof ENCOURAGEMENT_OPTIONS)[number];
 
+export type VerseTopic = 'Peace' | 'Community' | 'Strength' | 'Gratitude' | 'Hope';
+
 export interface SelahVerse {
   reference: string;
   text: string;
   prompt: string;
+  topic: VerseTopic;
 }
 
 export const SELAH_VERSES: readonly SelahVerse[] = [
@@ -111,26 +114,73 @@ export const SELAH_VERSES: readonly SelahVerse[] = [
     reference: 'Psalm 46:10',
     text: 'Be still, and know that I am God.',
     prompt: 'Take one slow breath before praying for the next person on your heart.',
+    topic: 'Peace',
   },
   {
     reference: 'Philippians 4:6–7',
     text: 'In every situation, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God will guard your hearts and your minds.',
     prompt: 'Turn one worry into a quiet sentence of prayer right now.',
+    topic: 'Peace',
+  },
+  {
+    reference: 'Matthew 18:20',
+    text: 'For where two or three gather in my name, there am I with them.',
+    prompt: 'Even across screens and distance, we gather together in one spirit.',
+    topic: 'Community',
+  },
+  {
+    reference: 'Galatians 6:2',
+    text: 'Carry each other’s burdens, and in this way you will fulfill the law of Christ.',
+    prompt: 'Choose one request on the wall today and carry it with them in prayer.',
+    topic: 'Community',
   },
   {
     reference: 'Matthew 11:28',
     text: 'Come to me, all you who are weary and burdened, and I will give you rest.',
-    prompt: 'Remember those in our church carrying silent burdens today.',
+    prompt: 'Remember those in our community carrying silent burdens today.',
+    topic: 'Strength',
   },
   {
-    reference: 'Romans 12:12',
-    text: 'Be joyful in hope, patient in affliction, faithful in prayer.',
-    prompt: 'Save a request this week so you can pray for it more than once.',
+    reference: 'Isaiah 41:10',
+    text: 'Do not fear, for I am with you; do not be dismayed, for I am your God. I will strengthen you and help you.',
+    prompt: 'Lift up someone stepping into an uncertain week ahead.',
+    topic: 'Strength',
   },
   {
     reference: '1 Thessalonians 5:16–18',
     text: 'Rejoice always, pray continually, give thanks in all circumstances.',
     prompt: 'Thank God for one answered prayer you have witnessed this month.',
+    topic: 'Gratitude',
+  },
+  {
+    reference: 'Psalm 107:1',
+    text: 'Give thanks to the Lord, for he is good; his love endures forever.',
+    prompt: 'Visit the Praise Wall and celebrate how prayers have been answered.',
+    topic: 'Gratitude',
+  },
+  {
+    reference: 'Romans 12:12',
+    text: 'Be joyful in hope, patient in affliction, faithful in prayer.',
+    prompt: 'Save a request this week so you can pray for it more than once.',
+    topic: 'Hope',
+  },
+  {
+    reference: 'Jeremiah 29:11–12',
+    text: 'Then you will call on me and come and pray to me, and I will listen to you.',
+    prompt: 'Share what is on your heart openly or anonymously—you are heard.',
+    topic: 'Hope',
+  },
+  {
+    reference: 'James 5:16',
+    text: 'Pray for each other so that you may be healed. The prayer of a righteous person is powerful and effective.',
+    prompt: 'Tap "I’m Praying" on a health or family request right now.',
+    topic: 'Community',
+  },
+  {
+    reference: 'Psalm 121:1–2',
+    text: 'I lift up my eyes to the mountains—where does my help come from? My help comes from the Lord, the Maker of heaven and earth.',
+    prompt: 'Pause by the water for ten quiet seconds and place today in God’s hands.',
+    topic: 'Peace',
   },
 ];
 
@@ -148,7 +198,7 @@ export const REPORT_REASON_OPTIONS = [
   {
     value: 'inappropriate',
     label: 'Inappropriate or disrespectful content',
-    description: 'Language or topics unsuitable for our church prayer wall.',
+    description: 'Language or topics unsuitable for our community prayer wall.',
   },
   {
     value: 'harassment',
@@ -157,8 +207,8 @@ export const REPORT_REASON_OPTIONS = [
   },
   {
     value: 'other',
-    label: 'Other pastoral concern',
-    description: 'Something else our church leaders should gently review.',
+    label: 'Other community concern',
+    description: 'Something else our moderators should gently review.',
   },
 ] as const;
 

@@ -72,11 +72,11 @@ export function SubmitPrayerDialog() {
             </div>
             <DialogHeader className="items-center pr-0 text-center">
               <DialogTitle className="max-w-sm text-2xl">
-                Your prayer request has been shared. You are not alone.
+                Your prayer request has been posted. You are not alone.
               </DialogTitle>
               <DialogDescription className="max-w-md pt-1.5">
-                Thank you for trusting ICOC East Pasig. Our church family can
-                now stand with you in prayer.
+                Thank you for trusting Komunipray. Our community can now stand
+                with you in prayer.
               </DialogDescription>
             </DialogHeader>
 
@@ -118,7 +118,7 @@ export function SubmitPrayerDialog() {
               <DialogDescription className="max-w-md pt-1.5">
                 Each device may have up to {maxActiveSlots} active prayer
                 requests at a time. Mark a prayer as answered or permanently
-                delete an older request to share a new one.
+                delete an older request to post a new one.
               </DialogDescription>
             </DialogHeader>
 
@@ -136,13 +136,13 @@ export function SubmitPrayerDialog() {
           <>
             <DialogHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <DialogTitle>Share a Prayer Request</DialogTitle>
+                <DialogTitle>Post a Prayer Request</DialogTitle>
                 <span className="rounded-full border border-border bg-surface-subtle px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
                   {activeSlotCount} / {maxActiveSlots} active on this device
                 </span>
               </div>
               <DialogDescription>
-                Share openly or stay anonymous—no account required.
+                Post openly or stay anonymous—no account required.
               </DialogDescription>
             </DialogHeader>
             <div className="pt-0.5">

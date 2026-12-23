@@ -10,18 +10,11 @@ import {
   HandHeart,
   Trash2,
 } from 'lucide-react';
-import { AnimatedCounter } from '@/components/shared/AnimatedCounter';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { usePrayers } from '@/hooks/usePrayers';
-import { CATEGORY_TONES, ENCOURAGEMENT_OPTIONS } from '@/lib/constants';
-import {
-  cn,
-  formatFullDate,
-  formatPrayingLabel,
-  formatRelativeDate,
-} from '@/lib/utils';
+import { CATEGORY_TONES } from '@/lib/constants';
+import { cn, formatFullDate, formatRelativeDate } from '@/lib/utils';
 import type { PrayerRequestView } from '@/types/prayer';
 
 const ReportPrayerDialog = lazy(() =>
@@ -57,7 +50,6 @@ export function PrayerDetailContent({
   showDirectLink = false,
   onNavigateAway,
 }: PrayerDetailContentProps) {
-  const { selectEncouragement } = usePrayers();
   const [reportOpen, setReportOpen] = useState(false);
   const [markOpen, setMarkOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -127,28 +119,21 @@ export function PrayerDetailContent({
         </div>
       ) : null}
 
-      {/* Acknowledgment summary */}
+      {/* Calm non-ranking note & optional direct link */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         <p className="inline-flex items-center gap-2">
-          <HandHeart className="h-4 w-4 text-primary" aria-hidden="true" />
+          <HandHeart className="h-4 w-4 text-[#2E7BC7]" aria-hidden="true" />
           <span>
-            <AnimatedCounter
-              value={prayer.prayingCount}
-              className="font-semibold text-foreground"
-            />{' '}
-            {prayer.prayingCount === 1
-              ? 'person is praying for this request'
-              : 'people are praying for this request'}
+            {prayer.hasPrayed
+              ? 'You are lifting this request up in prayer.'
+              : 'Take a quiet moment to lift this request up in your own way.'}
           </span>
         </p>
-        <span className="sr-only">
-          {formatPrayingLabel(prayer.prayingCount)}
-        </span>
         {showDirectLink ? (
           <Link
             to={`/prayer/${prayer.id}`}
             onClick={onNavigateAway}
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#2E7BC7] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
           >
             Open standalone page
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -158,54 +143,6 @@ export function PrayerDetailContent({
 
       {!isAnswered ? (
         <>
-          {/* Send a Quiet Encouragement */}
-          <div className="space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Send a quiet encouragement
-            </p>
-            <div
-              role="group"
-              aria-label="Send a quiet encouragement"
-              className="flex flex-wrap gap-2"
-            >
-              {ENCOURAGEMENT_OPTIONS.map((option) => {
-                const isSelected = prayer.myEncouragement === option;
-                const count = prayer.encouragements[option] ?? 0;
-                return (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => void selectEncouragement(prayer.id, option)}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer',
-                      isSelected
-                        ? 'border-primary/40 bg-primary-soft text-primary'
-                        : 'border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground',
-                    )}
-                  >
-                    {isSelected ? (
-                      <Check className="h-3 w-3" aria-hidden="true" />
-                    ) : null}
-                    <span>{option}</span>
-                    {count > 0 ? (
-                      <span
-                        className={cn(
-                          'ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] leading-none tabular-nums',
-                          isSelected
-                            ? 'bg-primary/15 text-primary'
-                            : 'bg-surface-subtle text-muted-foreground',
-                        )}
-                      >
-                        {count}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <Separator />
 
           {/* Action Buttons */}
@@ -214,9 +151,13 @@ export function PrayerDetailContent({
               variant={prayer.hasPrayed ? 'subtle' : 'default'}
               aria-pressed={prayer.hasPrayed}
               onClick={() => onTogglePraying(prayer.id)}
-              className="flex-1 sm:flex-initial sm:min-w-[190px]"
+              className="flex-1 rounded-full sm:flex-initial sm:min-w-[190px]"
             >
-              <HandHeart className="h-4 w-4" aria-hidden="true" />
+              {prayer.hasPrayed ? (
+                <Check className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <HandHeart className="h-4 w-4" aria-hidden="true" />
+              )}
               {prayer.hasPrayed ? "You're Praying (Undo)" : "I'm Praying"}
             </Button>
 
@@ -225,8 +166,9 @@ export function PrayerDetailContent({
               aria-pressed={prayer.isSaved}
               onClick={() => onToggleSave(prayer.id)}
               className={cn(
+                'rounded-full',
                 prayer.isSaved &&
-                  'border-accent/40 bg-accent-soft text-accent-foreground hover:bg-[#F7EBCB]',
+                  'border-accent/40 bg-accent-soft text-accent-foreground hover:bg-[#FDE6DA]',
               )}
             >
               <Bookmark

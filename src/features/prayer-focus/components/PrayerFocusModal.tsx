@@ -8,7 +8,7 @@ import {
   EyeOff,
   HandHeart,
 } from 'lucide-react';
-import { ChurchLogo } from '@/components/shared/ChurchLogo';
+import { KomuniprayLogo } from '@/components/shared/KomuniprayLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -167,7 +167,7 @@ export function PrayerFocusModal() {
   const sourceLabel =
     prayerFocus.source === 'saved'
       ? 'Saved Prayers'
-      : 'ICOC East Pasig Prayer Wall';
+      : 'Komunipray Prayer Wall';
 
   return (
     <Dialog
@@ -179,13 +179,11 @@ export function PrayerFocusModal() {
       }}
     >
       <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
-        <div className="church-spectrum-bar h-[2px] w-full shrink-0" aria-hidden="true" />
-
         {/* Section 1: Pinned Header */}
         <div className="shrink-0 border-b border-border/70 px-5 py-4 sm:px-7 sm:py-5">
           <DialogHeader className="flex-row items-center justify-between gap-3 space-y-0 pr-9">
             <div className="flex min-w-0 items-center gap-2.5">
-              <ChurchLogo size={28} alt="ICOC East Pasig emblem" />
+              <KomuniprayLogo size={28} alt="Komunipray emblem" />
               <div className="min-w-0">
                 <DialogTitle className="text-lg sm:text-xl">
                   Pause &amp; Pray
@@ -293,8 +291,8 @@ export function PrayerFocusModal() {
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                 {sessionPrayedIds.length > 0
-                  ? `You lifted up ${sessionPrayedIds.length} ${sessionPrayedIds.length === 1 ? 'request' : 'requests'} during this quiet moment with our church family.`
-                  : 'Every quiet moment spent remembering our church family matters.'}
+                  ? `You lifted up ${sessionPrayedIds.length} ${sessionPrayedIds.length === 1 ? 'request' : 'requests'} during this quiet moment with the community.`
+                  : 'Every quiet moment spent remembering our community matters.'}
               </p>
 
               <blockquote className="mx-auto mt-6 max-w-md rounded-xl border border-border bg-surface-subtle/60 px-5 py-4">
@@ -316,7 +314,7 @@ export function PrayerFocusModal() {
                 >
                   Pray Again
                 </Button>
-                <Button onClick={closePrayerFocus}>Return to Selah</Button>
+                <Button onClick={closePrayerFocus}>Return to Komunipray</Button>
               </div>
             </div>
           ) : currentPrayer ? (

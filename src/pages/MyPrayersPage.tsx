@@ -75,10 +75,10 @@ export function MyPrayersPage() {
           onClick={() => openSubmitDialog()}
           size="lg"
           disabled={hasReachedActiveLimit}
-          className="w-full sm:w-auto"
+          className="w-full rounded-full bg-[#0F1113] text-white hover:bg-[#23282E] sm:w-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Share a Prayer Request
+          Post a Prayer Request
         </Button>
       </header>
 
@@ -119,8 +119,8 @@ export function MyPrayersPage() {
           </div>
 
           <p className="mt-2.5 text-xs leading-relaxed text-muted-foreground">
-            Limiting active posts helps prevent spam and keeps our church&rsquo;s
-            free database clean and sustainable.
+            Limiting active posts helps prevent spam and keeps our community
+            database clean and sustainable.
           </p>
         </section>
       ) : (
@@ -175,7 +175,7 @@ export function MyPrayersPage() {
       <div
         role="tablist"
         aria-label="My prayer request views"
-        className="mt-8 inline-flex rounded-xl border border-border bg-surface-subtle/70 p-1"
+        className="mt-8 grid w-full grid-cols-2 rounded-xl border border-border bg-surface-subtle/70 p-1 sm:inline-flex sm:w-auto"
       >
         <button
           type="button"
@@ -183,7 +183,7 @@ export function MyPrayersPage() {
           aria-selected={tab === 'active'}
           onClick={() => setTab('active')}
           className={cn(
-            'rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer',
+            'min-h-[40px] rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:px-4 sm:text-sm cursor-pointer',
             tab === 'active'
               ? 'bg-surface text-primary shadow-[var(--shadow-subtle)]'
               : 'text-muted-foreground hover:text-foreground',
@@ -197,7 +197,7 @@ export function MyPrayersPage() {
           aria-selected={tab === 'answered'}
           onClick={() => setTab('answered')}
           className={cn(
-            'rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer',
+            'min-h-[40px] rounded-lg px-3 py-2 text-xs font-medium transition-colors sm:min-h-0 sm:px-4 sm:text-sm cursor-pointer',
             tab === 'answered'
               ? 'bg-surface text-leaf-foreground shadow-[var(--shadow-subtle)]'
               : 'text-muted-foreground hover:text-foreground',
@@ -220,8 +220,11 @@ export function MyPrayersPage() {
               title="No active prayer requests from this device."
               description="Requests you share—named or anonymous—will appear here so you can mark them answered or remove them anytime."
               action={
-                <Button onClick={() => openSubmitDialog()}>
-                  Share a Prayer Request
+                <Button
+                  onClick={() => openSubmitDialog()}
+                  className="rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]"
+                >
+                  Post a Prayer Request
                 </Button>
               }
             />
@@ -282,13 +285,12 @@ export function MyPrayersPage() {
                       </p>
                     </div>
 
-                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
-                      <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
-                      {prayer.prayingCount}{' '}
-                      {prayer.prayingCount === 1
-                        ? 'person prayed'
-                        : 'people prayed'}
-                    </span>
+                    {prayer.prayingCount > 0 ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2E7BC7]">
+                        <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
+                        Held in community prayer
+                      </span>
+                    ) : null}
                   </div>
 
                   <p className="mt-4 whitespace-pre-line break-words text-[0.95rem] leading-[1.68] text-foreground">
@@ -306,12 +308,13 @@ export function MyPrayersPage() {
                     </div>
                   ) : null}
 
-                  <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5 border-t border-border/80 pt-4">
+                  <div className="mt-5 flex flex-col-reverse gap-2 border-t border-border/80 pt-4 sm:flex-row sm:items-center sm:justify-end sm:gap-2.5">
                     {!isAnswered ? (
                       <Button
                         variant="subtle"
                         size="sm"
                         onClick={() => setMarkTarget(prayer)}
+                        className="w-full sm:w-auto"
                       >
                         <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                         Mark Answered
@@ -321,7 +324,7 @@ export function MyPrayersPage() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setDeleteTarget(prayer)}
-                      className="text-destructive hover:bg-destructive-soft hover:text-destructive"
+                      className="w-full text-destructive hover:bg-destructive-soft hover:text-destructive sm:w-auto"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                       Delete Permanently

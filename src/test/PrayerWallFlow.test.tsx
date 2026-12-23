@@ -4,7 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '@/App';
 import { LocalStoragePrayerRepository } from '@/services/localStoragePrayerRepository';
 
-describe('Selah church edition user flows', () => {
+describe('Komunipray community prayer user flows', () => {
   beforeAll(async () => {
     await Promise.all([
       import('@/pages/HomePage'),
@@ -12,7 +12,6 @@ describe('Selah church edition user flows', () => {
       import('@/pages/SavedPrayersPage'),
       import('@/pages/MyPrayersPage'),
       import('@/features/prayer-request/components/SubmitPrayerDialog'),
-      import('@/features/prayer-focus/components/PrayerFocusModal'),
       import('@/features/moderation/components/ReportPrayerDialog'),
       import('@/features/my-prayers/components/MarkAnsweredDialog'),
       import('@/features/my-prayers/components/DeletePrayerDialog'),
@@ -24,30 +23,40 @@ describe('Selah church edition user flows', () => {
     window.localStorage.clear();
   });
 
-  it('supports Home reflection, Prayer Wall search/filter, prayer interactions, reporting, Focus Mode, and Saved Prayers', async () => {
+  it('supports Komunipray navigation order, category dropdown, search, non-ranking prayer interactions, reporting, and Saved Prayers', async () => {
     const user = userEvent.setup({ delay: null });
     const repo = new LocalStoragePrayerRepository();
     render(<App repository={repo} />);
 
-    // Home page hero renders with ICOC East Pasig branding & church logo
+    // Home page hero renders with Komunipray branding & emblem
     expect(
-      await screen.findByText(
-        /^A place to share\. A community that cares\.$/i,
-        {},
+      await screen.findByRole(
+        'heading',
+        { name: /^Community\. Peace\. Prayer\.$/i },
         { timeout: 10000 },
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('img', { name: /ICOC East Pasig globe and cross emblem/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getAllByText(/ICOC East Pasig Prayer Wall/i).length,
+      screen.getAllByRole('img', { name: /Komunipray emblem/i }).length,
     ).toBeGreaterThanOrEqual(1);
 
-    // Daily Scripture reflection verse cycles cleanly
+    // Primary nav order: Home, My Prayers, Prayer Wall, Saved Prayers (no Pause & Pray)
+    const primaryNav = screen.getByRole('navigation', {
+      name: /Primary navigation/i,
+    });
+    const navLinks = within(primaryNav).getAllByRole('link');
+    expect(navLinks.map((el) => el.textContent?.replace(/\d+\/\d+|\d+$/g, '').trim())).toEqual([
+      'Home',
+      'My Prayers',
+      'Prayer Wall',
+      'Saved Prayers',
+    ]);
+    expect(
+      screen.queryByRole('button', { name: /Pause & Pray/i }),
+    ).not.toBeInTheDocument();
+
+    // Auto-randomized Scripture reflection renders cleanly without requiring clicks
     expect(screen.getByText(/^Psalm 46:10$/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Next verse/i }));
-    expect(await screen.findByText(/Philippians 4:6–7/i)).toBeInTheDocument();
 
     // Interactive Prayer Command Bar detects category live
     const commandInput = screen.getByRole('textbox', {
@@ -57,16 +66,6 @@ describe('Selah church edition user flows', () => {
     expect(await screen.findByText(/Suggested:/i)).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Search wall/i }),
-    ).toBeInTheDocument();
-
-    // Interactive Bento Tab Switcher updates content
-    await user.click(screen.getByRole('tab', { name: /Privacy & Anti-Spam/i }));
-    expect(
-      await screen.findByText(/Active device quota/i),
-    ).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: /Stand in Prayer/i }));
-    expect(
-      await screen.findByText(/Try an encouragement chip preview/i),
     ).toBeInTheDocument();
 
     // Navigate to Prayer Wall
@@ -98,15 +97,19 @@ describe('Selah church edition user flows', () => {
     await user.click(screen.getByRole('button', { name: /Clear search/i }));
     expect(await screen.findByText(/Hannah M\./i)).toBeInTheDocument();
 
-    // Empty category filter & reset
-    await user.click(screen.getByRole('button', { name: /Relationships/i }));
+    // Category dropdown filters to empty category & resets cleanly
+    const categoryTrigger = screen.getByRole('combobox', {
+      name: /Filter by category/i,
+    });
+    await user.click(categoryTrigger);
+    await user.click(await screen.findByRole('option', { name: /Relationships/i }));
     expect(
       await screen.findByText(/No requests found in this category\./i),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Show all requests$/i }));
     expect(await screen.findByText(/Hannah M\./i)).toBeInTheDocument();
 
-    // Toggle "I'm Praying" & Save on the first prayer card
+    // Toggle "I'm Praying" & Save on the first prayer card (no public ranking counts)
     const firstCard = screen.getAllByRole('article')[0];
     const prayButton = within(firstCard).getByRole('button', {
       name: /I'm praying for/i,
@@ -120,18 +123,16 @@ describe('Selah church edition user flows', () => {
     await user.click(saveButton);
     expect(saveButton).toHaveAttribute('aria-pressed', 'true');
 
-    // Open details, send quiet encouragement, and report a concern
+    // Open details (no Quiet Encouragement chips) and report a concern
     await user.click(
       within(firstCard).getByRole('button', {
         name: /Read full request|View details/i,
       }),
     );
     const detailDialog = await screen.findByRole('dialog', {}, { timeout: 10000 });
-    const encouragementBtn = within(detailDialog).getByRole('button', {
-      name: /Praying for peace/i,
-    });
-    await user.click(encouragementBtn);
-    expect(encouragementBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(detailDialog).queryByText(/Send a quiet encouragement/i),
+    ).not.toBeInTheDocument();
 
     await user.click(
       within(detailDialog).getByRole('button', { name: /Report concern/i }),
@@ -152,23 +153,7 @@ describe('Selah church edition user flows', () => {
       within(detailDialog).getByRole('button', { name: /Close dialog/i }),
     );
 
-    // Launch "Pause & Pray" Guided Focus Mode
-    const header = screen
-      .getByRole('heading', { name: /Community Prayer Wall/i })
-      .closest('header')!;
-    await user.click(within(header).getByRole('button', { name: /Pause & Pray/i }));
-    const focusDialog = await screen.findByRole('dialog', {}, { timeout: 10000 });
-    expect(
-      within(focusDialog).getByRole('heading', { name: /Pause & Pray/i }),
-    ).toBeInTheDocument();
-    await user.click(
-      within(focusDialog).getByRole('button', { name: /Close dialog/i }),
-    );
-
     // Navigate to Saved Prayers view and verify the saved request appears there
-    const primaryNav = screen.getByRole('navigation', {
-      name: /Primary navigation/i,
-    });
     await user.click(
       within(primaryNav).getByRole('link', { name: /Saved Prayers/i }),
     );
@@ -184,36 +169,36 @@ describe('Selah church edition user flows', () => {
     });
   }, 60000);
 
-  it('supports anonymous submission, My Prayers device quota, marking answered with gratitude note, and permanent delete', async () => {
+  it('supports anonymous posting, My Prayers device quota, marking answered with gratitude note, and permanent delete', async () => {
     const user = userEvent.setup({ delay: null });
     const repo = new LocalStoragePrayerRepository();
     render(<App repository={repo} />);
 
     expect(
-      await screen.findByText(
-        /^A place to share\. A community that cares\.$/i,
-        {},
+      await screen.findByRole(
+        'heading',
+        { name: /^Community\. Peace\. Prayer\.$/i },
         { timeout: 10000 },
       ),
     ).toBeInTheDocument();
 
-    // Open Submit Prayer dialog and submit anonymously
+    // Open Post Prayer dialog and submit anonymously
     await user.click(
-      screen.getAllByRole('button', { name: /^Share a Prayer Request$/i })[0],
+      screen.getAllByRole('button', { name: /^Post a Prayer Request$/i })[0],
     );
     const submitDialog = await screen.findByRole('dialog', {}, { timeout: 20000 });
 
-    await user.click(within(submitDialog).getByLabelText(/Share anonymously/i));
+    await user.click(within(submitDialog).getByLabelText(/Post anonymously/i));
     await user.type(
       within(submitDialog).getByLabelText(/How can we pray with you\?/i),
       'Please pray for clarity and peace as I step into a new chapter this month.',
     );
     await user.click(
-      within(submitDialog).getByRole('button', { name: /^Share Prayer Request$/i }),
+      within(submitDialog).getByRole('button', { name: /^Post Prayer Request$/i }),
     );
     expect(
       await within(submitDialog).findByText(
-        /Your prayer request has been shared\. You are not alone\./i,
+        /Your prayer request has been posted\. You are not alone\./i,
       ),
     ).toBeInTheDocument();
     await user.click(within(submitDialog).getByRole('button', { name: /^Done$/i }));

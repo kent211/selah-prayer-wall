@@ -137,7 +137,7 @@ export function PrayerRequestForm({
               htmlFor="anonymous-toggle"
               className="cursor-pointer text-sm font-medium text-foreground"
             >
-              Share anonymously
+              Post anonymously
             </Label>
           </div>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -257,7 +257,7 @@ export function PrayerRequestForm({
         <Textarea
           id="prayer-content"
           rows={4}
-          placeholder="Share what is on your heart and how our church family can pray with you..."
+          placeholder="Share what is on your heart and how our community can pray with you..."
           disabled={isSubmitting}
           aria-invalid={Boolean(errors.content)}
           aria-describedby={
@@ -300,7 +300,7 @@ export function PrayerRequestForm({
       <div className="flex items-start gap-2 rounded-lg bg-primary-soft/60 px-3 py-2.5 text-xs leading-relaxed text-primary">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <p>
-          Public requests are visible to the church community. Avoid sharing
+          Public requests are visible to the Komunipray community. Avoid sharing
           phone numbers, addresses, or private personal details.
         </p>
       </div>
@@ -327,10 +327,10 @@ export function PrayerRequestForm({
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Sharing request...
+              Posting request...
             </>
           ) : (
-            'Share Prayer Request'
+            'Post Prayer Request'
           )}
         </Button>
       </div>

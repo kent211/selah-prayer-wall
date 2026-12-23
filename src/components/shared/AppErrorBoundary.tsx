@@ -38,7 +38,7 @@ export class AppErrorBoundary extends Component<
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
               An unexpected display issue occurred. Refreshing the page usually
-              restores the latest version of Selah.
+              restores the latest version of Komunipray.
             </p>
             <Button onClick={this.handleReload} className="mt-6">
               <RefreshCw className="h-4 w-4" aria-hidden="true" />

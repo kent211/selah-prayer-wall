@@ -93,8 +93,8 @@ export function ReportPrayerDialog({
             Report a Concern
           </DialogTitle>
           <DialogDescription>
-            Help keep our church prayer wall safe and supportive. Reports are
-            private and sent for pastoral review.
+            Help keep Komunipray safe and supportive. Reports are private and
+            reviewed with care.
           </DialogDescription>
         </DialogHeader>
 
@@ -122,7 +122,7 @@ export function ReportPrayerDialog({
                       value={option.value}
                       checked={selected}
                       onChange={() => setReason(option.value)}
-                      className="mt-0.5 h-4 w-4 accent-[#187570]"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#2E7BC7]"
                     />
                     <span className="leading-snug">
                       <span className="block text-sm font-medium text-foreground">

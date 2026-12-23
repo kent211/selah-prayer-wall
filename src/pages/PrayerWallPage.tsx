@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
-  Clock,
   FilterX,
   HandHeart,
   LayoutGrid,
@@ -24,17 +23,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { AnsweredPrayerCard } from '@/features/prayer-wall/components/AnsweredPrayerCard';
-import { CategoryFilterBar } from '@/features/prayer-wall/components/CategoryFilterBar';
 import { PrayerCard } from '@/features/prayer-wall/components/PrayerCard';
 import { PrayerDetailDialog } from '@/features/prayer-wall/components/PrayerDetailDialog';
 import { PrayerWallSkeleton } from '@/features/prayer-wall/components/PrayerWallSkeleton';
 import { usePrayers } from '@/hooks/usePrayers';
+import { PRAYER_CATEGORIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import type {
-  PrayerFilterCategory,
-  PrayerRequestView,
-  PrayerSortOption,
-} from '@/types/prayer';
+import type { PrayerFilterCategory, PrayerRequestView } from '@/types/prayer';
 
 type ViewDensity = 'grid' | 'list';
 type WallTab = 'active' | 'answered';
@@ -47,7 +42,6 @@ export function PrayerWallPage() {
     error,
     refresh,
     openSubmitDialog,
-    openPrayerFocus,
     togglePraying,
     toggleSave,
   } = usePrayers();
@@ -58,7 +52,6 @@ export function PrayerWallPage() {
   const [selectedCategory, setSelectedCategory] =
     useState<PrayerFilterCategory>('All');
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('q') ?? '');
-  const [sortBy, setSortBy] = useState<PrayerSortOption>('newest');
   const [viewMode, setViewMode] = useState<ViewDensity>('grid');
   const [selectedPrayerId, setSelectedPrayerId] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -108,6 +101,19 @@ export function PrayerWallPage() {
   }, []);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const sourceList = activeTab === 'active' ? prayers : answeredPrayers;
+
+  const categoryCounts = useMemo(() => {
+    const map = new Map<PrayerFilterCategory, number>();
+    map.set('All', sourceList.length);
+    for (const cat of PRAYER_CATEGORIES) {
+      map.set(cat, 0);
+    }
+    for (const item of sourceList) {
+      map.set(item.category, (map.get(item.category) ?? 0) + 1);
+    }
+    return map;
+  }, [sourceList]);
 
   const filteredPrayers = useMemo(() => {
     const byCategory =
@@ -128,19 +134,11 @@ export function PrayerWallPage() {
         })
       : byCategory;
 
-    const sorted = [...bySearch];
-    if (sortBy === 'needs-prayer') {
-      sorted.sort((a, b) => a.prayingCount - b.prayingCount);
-    } else if (sortBy === 'most-prayed') {
-      sorted.sort((a, b) => b.prayingCount - a.prayingCount);
-    } else {
-      sorted.sort(
-        (a, b) =>
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-      );
-    }
-    return sorted;
-  }, [prayers, selectedCategory, normalizedQuery, sortBy]);
+    return [...bySearch].sort(
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+  }, [prayers, selectedCategory, normalizedQuery]);
 
   const filteredAnsweredPrayers = useMemo(() => {
     const byCategory =
@@ -187,13 +185,6 @@ export function PrayerWallPage() {
     [toggleSave],
   );
 
-  const handleOpenFocus = useCallback(
-    (prayerId: string) => {
-      openPrayerFocus({ source: 'wall', initialPrayerId: prayerId });
-    },
-    [openPrayerFocus],
-  );
-
   const hasSearchFilter = normalizedQuery.length > 0;
 
   return (
@@ -201,45 +192,32 @@ export function PrayerWallPage() {
       {/* Compact Page Header */}
       <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-3xl font-semibold text-foreground sm:text-[2.15rem]">
+          <h1 className="text-3xl font-bold text-foreground sm:text-[2.15rem]">
             Community Prayer Wall
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            ICOC East Pasig &middot;{' '}
+            Open to everyone &middot;{' '}
             {isLoading
               ? 'Loading requests...'
               : `${prayers.length} active ${prayers.length === 1 ? 'request' : 'requests'}`}
           </p>
         </div>
 
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-          {prayers.length > 0 ? (
-            <Button
-              variant="outline"
-              size="default"
-              onClick={() => openPrayerFocus({ source: 'wall' })}
-              className="w-full sm:w-auto"
-            >
-              <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
-              Pause &amp; Pray
-            </Button>
-          ) : null}
-          <Button
-            onClick={() => openSubmitDialog()}
-            size="default"
-            className="w-full sm:w-auto"
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Share a Prayer Request
-          </Button>
-        </div>
+        <Button
+          onClick={() => openSubmitDialog()}
+          size="default"
+          className="btn-tactile-glow w-full rounded-full bg-[#0F1113] px-5 text-white hover:bg-[#23282E] sm:w-auto"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Post a Prayer Request
+        </Button>
       </header>
 
       {/* Segmented Wall Tabs: Active Requests vs Public Top-20 Answered Prayers */}
       <div
         role="tablist"
         aria-label="Prayer wall views"
-        className="mt-6 inline-flex flex-wrap rounded-xl border border-border bg-surface-subtle/70 p-1"
+        className="mt-6 grid w-full grid-cols-2 rounded-2xl border border-border bg-surface-subtle/70 p-1 sm:inline-flex sm:w-auto sm:rounded-full"
       >
         <button
           type="button"
@@ -247,14 +225,14 @@ export function PrayerWallPage() {
           aria-selected={activeTab === 'active'}
           onClick={() => handleTabChange('active')}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer',
+            'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-full sm:px-4 sm:text-sm cursor-pointer',
             activeTab === 'active'
-              ? 'bg-surface text-primary shadow-[var(--shadow-subtle)]'
+              ? 'bg-surface text-foreground shadow-[var(--shadow-subtle)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          <HandHeart className="h-4 w-4" aria-hidden="true" />
-          <span>Active Requests ({prayers.length})</span>
+          <HandHeart className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+          <span className="truncate">Active ({prayers.length})</span>
         </button>
         <button
           type="button"
@@ -262,20 +240,20 @@ export function PrayerWallPage() {
           aria-selected={activeTab === 'answered'}
           onClick={() => handleTabChange('answered')}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer',
+            'inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:rounded-full sm:px-4 sm:text-sm cursor-pointer',
             activeTab === 'answered'
               ? 'bg-surface text-leaf-foreground shadow-[var(--shadow-subtle)]'
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-          <span>Answered Prayers ({answeredPrayers.length})</span>
+          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+          <span className="truncate">Answered ({answeredPrayers.length})</span>
         </button>
       </div>
 
       {/* Praise Wall Banner when viewing Answered Prayers */}
       {activeTab === 'answered' ? (
-        <div className="mt-4 flex items-start gap-3 rounded-xl border border-leaf/30 bg-leaf-soft/50 px-4 py-3 text-sm text-foreground">
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-leaf/30 bg-leaf-soft/50 px-4 py-3 text-sm text-foreground">
           <Sparkles
             className="mt-0.5 h-4 w-4 shrink-0 text-leaf-foreground"
             aria-hidden="true"
@@ -284,15 +262,15 @@ export function PrayerWallPage() {
             <span className="font-semibold text-leaf-foreground">
               Praise Wall
             </span>{' '}
-            &mdash; Top 20 most recent answered prayers from ICOC East Pasig,
+            &mdash; Top 20 most recent answered prayers shared by our community,
             ordered by date answered.
           </p>
         </div>
       ) : null}
 
-      {/* Unified Compact Toolbar */}
+      {/* Unified Compact Toolbar: Search + Clean Category Dropdown + Grid/List */}
       <section
-        aria-label="Search, sort, and view options"
+        aria-label="Search, category filter, and layout options"
         className="mt-5 flex flex-col gap-3 md:flex-row md:items-center md:justify-between"
       >
         <div className="relative w-full md:max-w-sm">
@@ -317,7 +295,7 @@ export function PrayerWallPage() {
             }}
             placeholder="Search by keyword or name..."
             aria-label="Search prayer requests"
-            className="h-9 pl-9 pr-12"
+            className="h-9 rounded-full pl-9 pr-12"
           />
           {searchQuery ? (
             <button
@@ -329,53 +307,58 @@ export function PrayerWallPage() {
                 setSearchParams(params, { replace: true });
               }}
               aria-label="Clear search"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-surface-subtle hover:text-foreground cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-surface-subtle hover:text-foreground cursor-pointer"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
             <kbd
               aria-hidden="true"
-              className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block"
+              className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-border bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block"
             >
               /
             </kbd>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2.5 md:justify-end">
-          {activeTab === 'active' ? (
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="sort-prayers"
-                className="shrink-0 text-xs font-medium text-muted-foreground"
+        <div className="flex w-full items-center justify-between gap-2.5 md:w-auto md:justify-end">
+          <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-initial">
+            <label
+              htmlFor="wall-category-filter"
+              className="shrink-0 text-xs font-medium text-muted-foreground"
+            >
+              Category
+            </label>
+            <Select
+              value={selectedCategory}
+              onValueChange={(value) =>
+                setSelectedCategory(value as PrayerFilterCategory)
+              }
+            >
+              <SelectTrigger
+                id="wall-category-filter"
+                aria-label="Filter by category"
+                className="h-9 min-w-0 flex-1 rounded-full text-xs md:w-[210px] md:flex-initial"
               >
-                Sort
-              </label>
-              <Select
-                value={sortBy}
-                onValueChange={(value) => setSortBy(value as PrayerSortOption)}
-              >
-                <SelectTrigger id="sort-prayers" className="h-9 w-[160px] text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="newest">Newest first</SelectItem>
-                  <SelectItem value="needs-prayer">Needs prayer</SelectItem>
-                  <SelectItem value="most-prayed">Most prayed for</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          ) : (
-            <span className="text-xs font-medium text-muted-foreground">
-              Sorted by date answered (newest first)
-            </span>
-          )}
+                <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">
+                  All Categories ({categoryCounts.get('All') ?? 0})
+                </SelectItem>
+                {PRAYER_CATEGORIES.map((category) => (
+                  <SelectItem key={category} value={category}>
+                    {category} ({categoryCounts.get(category) ?? 0})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           <div
             role="group"
             aria-label="Layout view"
-            className="inline-flex rounded-lg border border-border bg-surface p-0.5"
+            className="inline-flex rounded-full border border-border bg-surface p-0.5"
           >
             <button
               type="button"
@@ -383,9 +366,9 @@ export function PrayerWallPage() {
               aria-label="Grid view"
               onClick={() => setViewMode('grid')}
               className={cn(
-                'rounded-md p-1.5 transition-colors cursor-pointer',
+                'rounded-full p-1.5 transition-colors cursor-pointer',
                 viewMode === 'grid'
-                  ? 'bg-primary-soft text-primary'
+                  ? 'bg-[#EBF4FC] text-[#19548F]'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -397,9 +380,9 @@ export function PrayerWallPage() {
               aria-label="List view"
               onClick={() => setViewMode('list')}
               className={cn(
-                'rounded-md p-1.5 transition-colors cursor-pointer',
+                'rounded-full p-1.5 transition-colors cursor-pointer',
                 viewMode === 'list'
-                  ? 'bg-primary-soft text-primary'
+                  ? 'bg-[#EBF4FC] text-[#19548F]'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -407,15 +390,6 @@ export function PrayerWallPage() {
             </button>
           </div>
         </div>
-      </section>
-
-      {/* Category Filter */}
-      <section aria-label="Category filters" className="mt-3.5">
-        <CategoryFilterBar
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-          prayers={activeTab === 'active' ? prayers : answeredPrayers}
-        />
       </section>
 
       {/* Prayer Wall Feed */}
@@ -433,8 +407,8 @@ export function PrayerWallPage() {
           answeredPrayers.length === 0 ? (
             <EmptyState
               icon={Sparkles}
-              title="No answered prayers shared yet."
-              description="When God answers a prayer, mark it as answered from My Prayers to celebrate His faithfulness with our church family."
+              title="No answered prayers posted yet."
+              description="When a prayer is answered, mark it as answered from My Prayers to celebrate and encourage others."
             />
           ) : filteredAnsweredPrayers.length === 0 ? (
             <EmptyState
@@ -448,6 +422,7 @@ export function PrayerWallPage() {
               action={
                 <Button
                   variant="outline"
+                  className="rounded-full"
                   onClick={() => {
                     setSelectedCategory('All');
                     setSearchQuery('');
@@ -480,11 +455,14 @@ export function PrayerWallPage() {
         ) : prayers.length === 0 ? (
           <EmptyState
             icon={HandHeart}
-            title="No prayer requests yet. Be the first to share."
-            description="Your request can be shared openly or anonymously. Our church family is here to pray with you."
+            title="No prayer requests yet. Be the first to post."
+            description="Post openly or anonymously—no account required. Everyone is welcome here."
             action={
-              <Button onClick={() => openSubmitDialog()}>
-                Share a Prayer Request
+              <Button
+                onClick={() => openSubmitDialog()}
+                className="rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]"
+              >
+                Post a Prayer Request
               </Button>
             }
           />
@@ -499,12 +477,13 @@ export function PrayerWallPage() {
             description={
               hasSearchFilter
                 ? 'Try a different keyword or clear your filters to browse every request.'
-                : `There are no prayer requests under ${selectedCategory} right now. You can browse all requests or be the first to share one here.`
+                : `There are no prayer requests under ${selectedCategory} right now. You can browse all requests or be the first to post one here.`
             }
             action={
               <>
                 <Button
                   variant="outline"
+                  className="rounded-full"
                   onClick={() => {
                     setSelectedCategory('All');
                     setSearchQuery('');
@@ -513,13 +492,14 @@ export function PrayerWallPage() {
                   Show all requests
                 </Button>
                 <Button
+                  className="rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]"
                   onClick={() =>
                     openSubmitDialog(
                       selectedCategory === 'All' ? undefined : selectedCategory,
                     )
                   }
                 >
-                  Share a Prayer Request
+                  Post a Prayer Request
                 </Button>
               </>
             }
@@ -546,7 +526,6 @@ export function PrayerWallPage() {
                   onTogglePraying={handleTogglePraying}
                   onToggleSave={handleToggleSave}
                   onOpenDetails={handleOpenDetails}
-                  onOpenFocus={handleOpenFocus}
                 />
               ))}
             </div>
@@ -562,8 +541,8 @@ export function PrayerWallPage() {
             setSelectedPrayerId(null);
           }
         }}
-        onTogglePraying={(id) => void togglePraying(id)}
-        onToggleSave={(id) => void toggleSave(id)}
+        onTogglePraying={handleTogglePraying}
+        onToggleSave={handleToggleSave}
       />
     </div>
   );

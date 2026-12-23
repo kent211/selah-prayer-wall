@@ -167,7 +167,7 @@ function formatSupabaseError(error: { message?: string; code?: string }): Error 
   }
   if (rawMessage.includes('WALL_CAPACITY_REACHED')) {
     return new Error(
-      'The prayer wall has reached its current storage limit. Please contact church staff.',
+      'The prayer wall has reached its current storage limit. Please contact the site administrators.',
     );
   }
   if (rawMessage.includes('SPAM_BLOCKED')) {

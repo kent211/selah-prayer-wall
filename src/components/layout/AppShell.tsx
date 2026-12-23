@@ -1,8 +1,14 @@
 import { lazy, Suspense, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { Toaster } from 'sonner';
+import {
+  HeroStageProvider,
+  LivingSanctuaryBackground,
+} from '@/components/shared/LivingSanctuaryBackground';
 import { usePrayers } from '@/hooks/usePrayers';
 import { activeStorageMode } from '@/services';
+import { cn } from '@/lib/utils';
 import { Footer } from './Footer';
 import { Navbar } from './Navbar';
 
@@ -12,83 +18,99 @@ const SubmitPrayerDialog = lazy(() =>
   })),
 );
 
-const PrayerFocusModal = lazy(() =>
-  import('@/features/prayer-focus/components/PrayerFocusModal').then((module) => ({
-    default: module.PrayerFocusModal,
-  })),
-);
-
 interface AppShellProps {
   children: ReactNode;
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const { isSubmitDialogOpen, prayerFocus } = usePrayers();
+  const { isSubmitDialogOpen } = usePrayers();
+  const location = useLocation();
+  const isHome = location.pathname === '/';
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:shadow-lg"
-      >
-        Skip to main content
-      </a>
-
-      <Navbar />
-
-      {activeStorageMode === 'localStorage' &&
-      import.meta.env.MODE !== 'test' ? (
-        <div
-          role="status"
-          className="border-b border-accent/40 bg-accent-soft px-4 py-2 text-center text-xs font-medium text-accent-foreground"
+    <HeroStageProvider>
+      <div className="flex min-h-screen flex-col bg-background text-foreground">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#0F1113] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
         >
-          <span className="inline-flex items-center gap-1.5">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>
-              Local preview mode: prayers are only saved on this device. Add{' '}
-              <code className="rounded bg-background/70 px-1 py-0.5 text-[11px]">
-                VITE_SUPABASE_URL
-              </code>{' '}
-              and{' '}
-              <code className="rounded bg-background/70 px-1 py-0.5 text-[11px]">
-                VITE_SUPABASE_PUBLISHABLE_KEY
-              </code>{' '}
-              in Vercel and redeploy so all devices share the live Prayer Wall.
+          Skip to main content
+        </a>
+
+        <Navbar />
+
+        {activeStorageMode === 'localStorage' &&
+        import.meta.env.MODE !== 'test' ? (
+          <div
+            role="status"
+            className={cn(
+              'border-b border-accent/35 bg-accent-soft px-4 py-2 text-center text-xs font-medium text-accent-foreground',
+              isHome ? 'relative z-30 mt-16' : 'mt-16',
+            )}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Local preview mode: prayers are only saved on this device. Add{' '}
+                <code className="rounded bg-white/80 px-1 py-0.5 text-[11px]">
+                  VITE_SUPABASE_URL
+                </code>{' '}
+                and{' '}
+                <code className="rounded bg-white/80 px-1 py-0.5 text-[11px]">
+                  VITE_SUPABASE_PUBLISHABLE_KEY
+                </code>{' '}
+                in Vercel and redeploy so all devices share Komunipray live.
+              </span>
             </span>
-          </span>
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      <main id="main-content" className="flex-1">
-        {children}
-      </main>
+        <main
+          id="main-content"
+          className={cn(
+            'relative flex-1',
+            !isHome &&
+              !(
+                activeStorageMode === 'localStorage' &&
+                import.meta.env.MODE !== 'test'
+              ) &&
+              'pt-16',
+          )}
+        >
+          {/* Persistent 60fps living lakeside sanctuary — stays mounted across routes without reloading */}
+          <LivingSanctuaryBackground isHome={isHome} />
 
-      <Footer />
+          <div
+            className={cn(
+              'relative z-10',
+              !isHome && 'min-h-full bg-background',
+            )}
+          >
+            {children}
+          </div>
+        </main>
 
-      {isSubmitDialogOpen ? (
-        <Suspense fallback={null}>
-          <SubmitPrayerDialog />
-        </Suspense>
-      ) : null}
+        <Footer />
 
-      {prayerFocus.open ? (
-        <Suspense fallback={null}>
-          <PrayerFocusModal />
-        </Suspense>
-      ) : null}
+        {isSubmitDialogOpen ? (
+          <Suspense fallback={null}>
+            <SubmitPrayerDialog />
+          </Suspense>
+        ) : null}
 
-      <Toaster
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: '#FFFFFF',
-            color: '#141C1E',
-            border: '1px solid #DFEAE7',
-            fontFamily: "'DM Sans', system-ui, sans-serif",
-            fontSize: '0.875rem',
-          },
-        }}
-      />
-    </div>
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            style: {
+              background: '#FFFFFF',
+              color: '#0F1113',
+              border: '1px solid #E2E9EF',
+              fontFamily: "'DM Sans', system-ui, sans-serif",
+              fontSize: '0.875rem',
+            },
+          }}
+        />
+      </div>
+    </HeroStageProvider>
   );
 }

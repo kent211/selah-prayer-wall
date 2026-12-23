@@ -27,7 +27,7 @@ export const AnsweredPrayerCard = memo(function AnsweredPrayerCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-xl border border-l-[3px] border-border border-l-[#7BB537] bg-surface shadow-[var(--shadow-subtle)] transition-all duration-200 hover:border-border-strong hover:shadow-[var(--shadow-card-hover)]',
+        'flex h-full flex-col rounded-xl border border-l-[3px] border-border border-l-[#4F772D] bg-surface shadow-[var(--shadow-subtle)] transition-all duration-200 hover:border-border-strong hover:shadow-[var(--shadow-card-hover)]',
         isList ? 'p-4 sm:p-5' : 'p-5',
       )}
     >
@@ -85,13 +85,12 @@ export const AnsweredPrayerCard = memo(function AnsweredPrayerCard({
 
       {/* Footer */}
       <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/75 pt-3 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+        <span className="inline-flex items-center gap-1.5 font-medium text-leaf-foreground">
           <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
-          {prayer.prayingCount}{' '}
-          {prayer.prayingCount === 1 ? 'person prayed' : 'people prayed'}
+          Held in prayer
         </span>
         <span>
-          Shared{' '}
+          Posted{' '}
           <time dateTime={prayer.createdAt} title={sharedFull}>
             {sharedRelative}
           </time>

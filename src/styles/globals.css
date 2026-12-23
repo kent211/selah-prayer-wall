@@ -2,38 +2,40 @@
 @import "tw-animate-css";
 
 :root {
-  /* Strict ICOC East Pasig church-logo palette (do not deviate) */
-  --background: #F9FAF8;
+  /* Komunipray — Sunlit Lakeside Community Palette */
+  --background: #FAFBFD;
   --surface: #FFFFFF;
-  --surface-subtle: #F0F4F2;
-  --border: #DFEAE7;
-  --border-strong: #C5D7D2;
-  --foreground: #141C1E;
-  --muted-foreground: #526266;
+  --surface-subtle: #F1F5F8;
+  --border: #E2E9EF;
+  --border-strong: #CBD6E0;
+  --foreground: #0F1113;
+  --muted-foreground: #52606B;
 
-  /* Ocean teal (primary brand accent) */
-  --primary: #187570;
-  --primary-hover: #125E5A;
-  --primary-bright: #2B9E97;
+  /* Editorial Obsidian Primary (sharp high-contrast typography & primary pill CTAs) */
+  --primary: #0F1113;
+  --primary-hover: #23282E;
+  --primary-bright: #2E7BC7;
   --primary-foreground: #FFFFFF;
-  --primary-soft: #E7F4F3;
+  --primary-soft: #EBF4FC;
 
-  /* Secondary logo accents */
-  --leaf: #7BB537;
-  --leaf-foreground: #416B14;
-  --leaf-soft: #EFF7E5;
+  /* Sunlit Meadow Olive (answered prayers & growth) */
+  --leaf: #4F772D;
+  --leaf-foreground: #32501A;
+  --leaf-soft: #EDF5E6;
 
-  --accent: #EAB738;
-  --accent-foreground: #8A6309;
-  --accent-soft: #FDF6E3;
+  /* Warm Sunlit Vermilion-Amber (Komunipray emblem & golden sunlight) */
+  --accent: #E85D2A;
+  --accent-foreground: #9A3712;
+  --accent-soft: #FFF2EC;
 
-  --sky: #2EAEE6;
-  --sky-foreground: #116A91;
-  --sky-soft: #EBF7FD;
+  /* Cerulean Lakeside Sky */
+  --sky: #2E7BC7;
+  --sky-foreground: #19548F;
+  --sky-soft: #EBF4FC;
 
   --destructive: #B43C3C;
   --destructive-soft: #FDF1F1;
-  --ring: #187570;
+  --ring: #2E7BC7;
 
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
@@ -72,13 +74,14 @@
   --color-destructive-soft: var(--destructive-soft);
   --color-ring: var(--ring);
 
+  --font-display: 'Plus Jakarta Sans', 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Lora', Georgia, Cambria, 'Times New Roman', serif;
 
-  --shadow-subtle: 0 1px 2px 0 rgb(20 28 30 / 0.04);
-  --shadow-card: 0 2px 10px -3px rgb(20 28 30 / 0.05), 0 1px 2px -1px rgb(20 28 30 / 0.03);
-  --shadow-card-hover: 0 12px 28px -10px rgb(24 117 112 / 0.16), 0 2px 8px -2px rgb(20 28 30 / 0.05);
-  --shadow-dialog: 0 24px 56px -14px rgb(20 28 30 / 0.2), 0 6px 16px -4px rgb(20 28 30 / 0.06);
+  --shadow-subtle: 0 1px 2px 0 rgb(15 17 19 / 0.04);
+  --shadow-card: 0 4px 18px -6px rgb(15 17 19 / 0.06), 0 1px 3px -1px rgb(15 17 19 / 0.04);
+  --shadow-card-hover: 0 16px 36px -12px rgb(46 123 199 / 0.16), 0 4px 12px -4px rgb(15 17 19 / 0.06);
+  --shadow-dialog: 0 24px 60px -14px rgb(15 17 19 / 0.24), 0 8px 20px -4px rgb(15 17 19 / 0.08);
 }
 
 @layer base {
@@ -87,6 +90,8 @@
     background-color: var(--background);
     color: var(--foreground);
     scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -111,7 +116,8 @@
   }
 
   body {
-    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: clip;
     background-color: var(--background);
     color: var(--foreground);
     line-height: 1.6;
@@ -120,8 +126,8 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    letter-spacing: -0.015em;
+    font-family: var(--font-display);
+    letter-spacing: -0.028em;
   }
 
   :focus-visible {
@@ -130,49 +136,51 @@
   }
 }
 
-.church-spectrum-bar {
+/* Frosted sunlit sky pill (matches hero community badge & translucent header buttons) */
+.komuni-pill-glass {
   background: linear-gradient(
-    90deg,
-    #38B8F0 0%,
-    #2B9E97 35%,
-    #88C040 70%,
-    #F5C443 100%
+    180deg,
+    rgb(255 255 255 / 0.80) 0%,
+    rgb(255 255 255 / 0.66) 100%
   );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.72);
+  box-shadow:
+    0 8px 24px -10px rgb(15 28 42 / 0.16),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.9);
 }
 
-/* Subtle ambient radial mesh + dot grid for the hero (high contrast preserved) */
-.selah-ambient-hero {
-  position: relative;
-  background-color: var(--background);
-  background-image:
-    radial-gradient(64% 58% at 14% 12%, rgb(43 158 151 / 0.10) 0%, transparent 62%),
-    radial-gradient(50% 48% at 88% 18%, rgb(46 174 230 / 0.08) 0%, transparent 60%),
-    radial-gradient(44% 44% at 72% 88%, rgb(123 181 55 / 0.07) 0%, transparent 62%),
-    radial-gradient(42% 38% at 24% 92%, rgb(234 183 56 / 0.07) 0%, transparent 60%);
+/* Smoked meadow translucent stats dock floating over the sunlit foreground */
+.komuni-stats-dock {
+  background: linear-gradient(
+    180deg,
+    rgb(22 36 30 / 0.56) 0%,
+    rgb(15 26 22 / 0.66) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgb(255 255 255 / 0.18);
+  box-shadow:
+    0 20px 44px -14px rgb(10 18 14 / 0.42),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.14);
 }
 
-.selah-dot-grid {
-  background-image: radial-gradient(rgb(24 117 112 / 0.13) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 35%, #000 35%, transparent 100%);
-}
-
-/* Glassmorphic surface with WCAG AA contrast */
+/* Clean sky-tinted editorial surface */
 .bento-glass {
   background: linear-gradient(
     180deg,
-    rgb(255 255 255 / 0.88) 0%,
-    rgb(255 255 255 / 0.78) 100%
+    rgb(255 255 255 / 0.92) 0%,
+    rgb(248 251 254 / 0.86) 100%
   );
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgb(24 117 112 / 0.13);
-  box-shadow: 0 2px 12px -4px rgb(20 28 30 / 0.05), inset 0 1px 0 0 rgb(255 255 255 / 0.85);
+  border: 1px solid rgb(46 123 199 / 0.12);
+  box-shadow: 0 4px 20px -8px rgb(15 17 19 / 0.06), inset 0 1px 0 0 rgb(255 255 255 / 0.9);
 }
 
-/* Animated glowing border ring for the interactive Prayer Command Bar */
-@keyframes selah-border-glow {
+/* Subtle sunlit sky-to-amber border ring for the Prayer Command Bar */
+@keyframes komuni-border-glow {
   0%,
   100% {
     background-position: 0% 50%;
@@ -184,36 +192,34 @@
 
 .command-glow-ring {
   position: relative;
-  border-radius: 1.125rem;
+  border-radius: 1.25rem;
   padding: 1.5px;
   background: linear-gradient(
     120deg,
-    rgb(24 117 112 / 0.42),
-    rgb(46 174 230 / 0.34),
-    rgb(123 181 55 / 0.32),
-    rgb(234 183 56 / 0.34),
-    rgb(24 117 112 / 0.42)
+    rgb(46 123 199 / 0.42),
+    rgb(232 93 42 / 0.34),
+    rgb(79 119 45 / 0.30),
+    rgb(46 123 199 / 0.42)
   );
   background-size: 260% 260%;
-  animation: selah-border-glow 10s ease infinite;
+  animation: komuni-border-glow 12s ease infinite;
   box-shadow:
-    0 12px 32px -12px rgb(24 117 112 / 0.18),
-    0 2px 8px -2px rgb(20 28 30 / 0.04);
+    0 14px 36px -14px rgb(46 123 199 / 0.16),
+    0 2px 8px -2px rgb(15 17 19 / 0.04);
 }
 
 .command-glow-ring:focus-within {
   background: linear-gradient(
     120deg,
-    rgb(24 117 112 / 0.85),
-    rgb(46 174 230 / 0.65),
-    rgb(123 181 55 / 0.6),
-    rgb(234 183 56 / 0.6),
-    rgb(24 117 112 / 0.85)
+    rgb(15 17 19 / 0.78),
+    rgb(46 123 199 / 0.75),
+    rgb(232 93 42 / 0.62),
+    rgb(15 17 19 / 0.78)
   );
   background-size: 260% 260%;
   box-shadow:
-    0 16px 38px -12px rgb(24 117 112 / 0.28),
-    0 0 0 3px rgb(24 117 112 / 0.10);
+    0 18px 40px -12px rgb(46 123 199 / 0.24),
+    0 0 0 3px rgb(46 123 199 / 0.10);
 }
 
 /* Mouse-tracking spotlight overlay driven by CSS variables (--spot-x, --spot-y) */
@@ -234,7 +240,7 @@
   transition: opacity 220ms ease;
   background: radial-gradient(
     360px circle at var(--spot-x) var(--spot-y),
-    var(--spot-color, rgb(43 158 151 / 0.11)),
+    var(--spot-color, rgb(46 123 199 / 0.09)),
     transparent 65%
   );
 }
@@ -243,14 +249,14 @@
   --spot-opacity: 1;
 }
 
-/* Subtle tactile hover lift + teal glow for primary buttons */
+/* Crisp tactile lift for obsidian primary buttons */
 .btn-tactile-glow {
   transition: transform 160ms ease, box-shadow 200ms ease, background-color 160ms ease;
 }
 
 .btn-tactile-glow:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 8px 22px -6px rgb(24 117 112 / 0.42);
+  box-shadow: 0 12px 28px -10px rgb(15 17 19 / 0.42);
 }
 
 .btn-tactile-glow:active:not(:disabled) {

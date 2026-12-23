@@ -56,6 +56,14 @@ export default defineConfig(({ mode }) => {
           if (id.includes('@supabase')) {
             return 'vendor-supabase';
           }
+          if (
+            id.includes('/three/') ||
+            id.includes('\\three\\') ||
+            id.includes('/gsap/') ||
+            id.includes('\\gsap\\')
+          ) {
+            return 'vendor-three';
+          }
           if (id.includes('/motion/') || id.includes('\\motion\\') || id.includes('framer-motion')) {
             return 'vendor-motion';
           }

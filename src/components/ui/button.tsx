@@ -11,11 +11,11 @@ const buttonVariants = cva(
         default:
           'bg-primary text-primary-foreground shadow-[var(--shadow-subtle)] hover:bg-primary-hover active:translate-y-px',
         secondary:
-          'bg-surface-subtle text-foreground border border-border hover:bg-[#E4ECE9] active:translate-y-px',
+          'bg-surface-subtle text-foreground border border-border hover:bg-[#E4EDF5] active:translate-y-px',
         outline:
           'border border-border-strong bg-surface text-foreground hover:bg-surface-subtle hover:border-primary/40',
         subtle:
-          'bg-primary-soft text-primary border border-primary/25 hover:bg-[#D8ECEA]',
+          'bg-primary-soft text-sky-foreground border border-sky/25 hover:bg-[#DCEBFA]',
         ghost:
           'text-muted-foreground hover:bg-surface-subtle hover:text-foreground',
         destructive:

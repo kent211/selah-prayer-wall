@@ -357,7 +357,7 @@ export function PrayerProvider({
       lastLocalMutationAtRef.current = Date.now();
       setPrayers((prev) => [created, ...prev]);
       setMyPrayers((prev) => [created, ...prev]);
-      toast.success('Your prayer request has been shared.', {
+      toast.success('Your prayer request has been posted.', {
         description: 'You are not alone.',
       });
       return created;
@@ -641,7 +641,7 @@ export function PrayerProvider({
             : item,
         ),
       );
-      toast.success('Thank you. This request has been flagged for pastoral review.');
+      toast.success('Thank you. This request has been flagged for community review.');
     },
     [repository],
   );
