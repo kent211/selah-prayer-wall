@@ -8,6 +8,7 @@ import {
   EyeOff,
   Flag,
   HandHeart,
+  Lock,
   Trash2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -119,16 +120,45 @@ export function PrayerDetailContent({
         </div>
       ) : null}
 
-      {/* Calm non-ranking note & optional direct link */}
+      {/* Author-only private support count (when 1+) or calm non-ranking note */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-        <p className="inline-flex items-center gap-2">
-          <HandHeart className="h-4 w-4 text-[#2E7BC7]" aria-hidden="true" />
-          <span>
-            {prayer.hasPrayed
-              ? 'You are lifting this request up in prayer.'
-              : 'Take a quiet moment to lift this request up in your own way.'}
-          </span>
-        </p>
+        {prayer.isMine ? (
+          prayer.prayingCount > 0 ? (
+            <p className="inline-flex flex-wrap items-center gap-2 font-medium text-[#19548F]">
+              <HandHeart className="h-4 w-4 shrink-0 text-[#2E7BC7]" aria-hidden="true" />
+              <span>
+                {prayer.prayingCount}{' '}
+                {prayer.prayingCount === 1 ? 'person' : 'people'}{' '}
+                {isAnswered
+                  ? 'prayed with you'
+                  : prayer.prayingCount === 1
+                    ? 'is praying with you'
+                    : 'are praying with you'}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF4FC] px-2 py-0.5 text-[11px] font-normal text-[#19548F]">
+                <Lock className="h-3 w-3" aria-hidden="true" />
+                Only visible to you
+              </span>
+            </p>
+          ) : (
+            <p className="inline-flex items-center gap-2">
+              <HandHeart className="h-4 w-4 shrink-0 text-[#2E7BC7]" aria-hidden="true" />
+              <span>
+                Shared with the community &mdash; others may already be praying
+                quietly.
+              </span>
+            </p>
+          )
+        ) : (
+          <p className="inline-flex items-center gap-2">
+            <HandHeart className="h-4 w-4 shrink-0 text-[#2E7BC7]" aria-hidden="true" />
+            <span>
+              {prayer.hasPrayed
+                ? 'You are lifting this request up in prayer. Only the person who posted this sees prayer support.'
+                : 'Take a quiet moment to lift this request up in your own way.'}
+            </span>
+          </p>
+        )}
         {showDirectLink ? (
           <Link
             to={`/prayer/${prayer.id}`}

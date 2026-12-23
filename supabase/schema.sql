@@ -410,8 +410,8 @@ grant usage on schema public to anon, authenticated;
 grant select on public.prayer_requests to anon, authenticated;
 grant insert, update, delete on public.prayer_requests to authenticated;
 
-grant select on public.prayer_acknowledgments to anon, authenticated;
-grant insert, delete on public.prayer_acknowledgments to authenticated;
+revoke select on public.prayer_acknowledgments from anon;
+grant select, insert, delete on public.prayer_acknowledgments to authenticated;
 
 grant select on public.prayer_encouragements to anon, authenticated;
 grant insert, update, delete on public.prayer_encouragements to authenticated;
@@ -467,12 +467,21 @@ create policy "Authors can permanently delete their own prayer requests"
   to authenticated
   using (author_id = (select auth.uid()));
 
--- prayer_acknowledgments policies
+-- prayer_acknowledgments policies (author-only counts; visitors only see their own toggle)
 drop policy if exists "Public can read prayer acknowledgments" on public.prayer_acknowledgments;
-create policy "Public can read prayer acknowledgments"
+drop policy if exists "Visitors can read own acknowledgments or counts on own prayers" on public.prayer_acknowledgments;
+create policy "Visitors can read own acknowledgments or counts on own prayers"
   on public.prayer_acknowledgments for select
-  to anon, authenticated
-  using (true);
+  to authenticated
+  using (
+    participant_id = (select auth.uid())
+    or exists (
+      select 1
+      from public.prayer_requests pr
+      where pr.id = prayer_acknowledgments.prayer_request_id
+        and pr.author_id = (select auth.uid())
+    )
+  );
 
 drop policy if exists "Visitors can add their own prayer acknowledgment" on public.prayer_acknowledgments;
 create policy "Visitors can add their own prayer acknowledgment"

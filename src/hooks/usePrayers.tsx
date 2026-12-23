@@ -449,7 +449,7 @@ export function PrayerProvider({
               ? {
                   ...item,
                   hasPrayed: result.hasPrayed,
-                  prayingCount: result.prayingCount,
+                  prayingCount: item.isMine ? result.prayingCount : 0,
                 }
               : item,
           ),
@@ -466,7 +466,10 @@ export function PrayerProvider({
           ),
         );
         if (result.hasPrayed) {
-          toast.success('Added your prayer for this request.');
+          toast.success('Thank you for praying.', {
+            description:
+              'Only the person who posted this will see your prayer support.',
+          });
         } else {
           toast('Removed your prayer acknowledgment.');
         }

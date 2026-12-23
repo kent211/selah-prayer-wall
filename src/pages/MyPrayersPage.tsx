@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import {
   CheckCircle2,
   HandHeart,
+  Lock,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -286,9 +287,36 @@ export function MyPrayersPage() {
                     </div>
 
                     {prayer.prayingCount > 0 ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2E7BC7]">
-                        <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
-                        Held in community prayer
+                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2E7BC7]/25 bg-[#EBF4FC]/85 px-3 py-1 text-xs font-medium text-[#19548F]">
+                        <HandHeart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {prayer.prayingCount}{' '}
+                          {prayer.prayingCount === 1 ? 'person' : 'people'}{' '}
+                          {isAnswered
+                            ? 'prayed with you'
+                            : prayer.prayingCount === 1
+                              ? 'is praying with you'
+                              : 'are praying with you'}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="text-[#19548F]/40"
+                        >
+                          &middot;
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#19548F]/80">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Only visible to you
+                        </span>
+                      </div>
+                    ) : !isAnswered ? (
+                      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <HandHeart
+                          className="h-3.5 w-3.5 shrink-0 text-[#2E7BC7]/75"
+                          aria-hidden="true"
+                        />
+                        Shared with the community &middot; others may already be
+                        praying quietly
                       </span>
                     ) : null}
                   </div>

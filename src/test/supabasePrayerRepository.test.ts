@@ -616,4 +616,54 @@ describe('SupabasePrayerRepository', () => {
       expect(cols).not.toContain('device_id');
     }
   });
+
+  it('exposes prayingCount only to the prayer author while keeping hasPrayed accurate for all visitors', async () => {
+    const { client, store } = createMockSupabase({ initialUserId: 'visitor-b' });
+    // Seed a prayer authored by someone else ('author-a') with 2 acknowledgments (including visitor-b)
+    store.prayer_requests.push({
+      id: 'prayer-other',
+      display_name: 'Hannah',
+      is_anonymous: false,
+      content: 'Praying for peace and healing for our family this week.',
+      category: 'Family',
+      status: 'active',
+      author_id: 'author-a',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    store.prayer_acknowledgments.push(
+      { id: 'ack-1', prayer_request_id: 'prayer-other', participant_id: 'visitor-b' },
+      { id: 'ack-2', prayer_request_id: 'prayer-other', participant_id: 'visitor-c' },
+    );
+
+    // Seed a prayer authored by visitor-b themselves with 2 acknowledgments
+    store.prayer_requests.push({
+      id: 'prayer-mine',
+      display_name: null,
+      is_anonymous: true,
+      content: 'Asking for strength and calm before tomorrow morning.',
+      category: 'Personal Struggles',
+      status: 'active',
+      author_id: 'visitor-b',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    store.prayer_acknowledgments.push(
+      { id: 'ack-3', prayer_request_id: 'prayer-mine', participant_id: 'author-a' },
+      { id: 'ack-4', prayer_request_id: 'prayer-mine', participant_id: 'visitor-c' },
+    );
+
+    const repo = new SupabasePrayerRepository(client);
+    const snapshot = await repo.loadSnapshot();
+
+    const otherView = snapshot.prayers.find((p) => p.id === 'prayer-other');
+    const mineView = snapshot.prayers.find((p) => p.id === 'prayer-mine');
+
+    expect(otherView?.isMine).toBe(false);
+    expect(otherView?.hasPrayed).toBe(true);
+    expect(otherView?.prayingCount).toBe(0);
+
+    expect(mineView?.isMine).toBe(true);
+    expect(mineView?.prayingCount).toBe(2);
+  });
 });

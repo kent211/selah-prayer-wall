@@ -203,7 +203,7 @@ describe('Komunipray community prayer user flows', () => {
     ).toBeInTheDocument();
     await user.click(within(submitDialog).getByRole('button', { name: /^Done$/i }));
 
-    // Navigate to My Prayers and verify 1/5 active slot usage
+    // Navigate to My Prayers and verify 1/5 active slot usage + never shows a cold "0 praying" count
     const primaryNav = screen.getByRole('navigation', {
       name: /Primary navigation/i,
     });
@@ -218,6 +218,10 @@ describe('Komunipray community prayer user flows', () => {
     expect(
       await screen.findByText(/1 of 5 active prayer requests used on this device/i),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Shared with the community/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/0 people/i)).not.toBeInTheDocument();
 
     // Mark as answered with a gratitude note
     await user.click(screen.getByRole('button', { name: /Mark Answered/i }));

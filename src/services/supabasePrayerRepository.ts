@@ -285,6 +285,8 @@ export class SupabasePrayerRepository implements PrayerRepository {
     const encSummary = summarizeEncouragements(row.id, encouragements, participantId);
     const hasReported = reportRows.some((report) => report.prayer_request_id === row.id);
 
+    const isMine = ownedIds.has(row.id);
+
     return {
       id: row.id,
       displayName: row.is_anonymous ? null : row.display_name,
@@ -296,13 +298,14 @@ export class SupabasePrayerRepository implements PrayerRepository {
       updatedAt: row.updated_at,
       answeredAt: row.answered_at ?? null,
       praiseNote: row.praise_note ?? null,
-      prayingCount: uniquePrayers.size,
+      // Privacy by design: only the prayer's author receives prayer support counts
+      prayingCount: isMine ? uniquePrayers.size : 0,
       hasPrayed: participantId ? uniquePrayers.has(participantId) : false,
       isSaved: Boolean(savedEntry),
       savedAt: savedEntry ? savedEntry.created_at : null,
       ...encSummary,
       hasReported,
-      isMine: ownedIds.has(row.id),
+      isMine,
     };
   }
 
@@ -354,9 +357,11 @@ export class SupabasePrayerRepository implements PrayerRepository {
           .select(PUBLIC_SELECT_COLUMNS)
           .eq('status', 'active')
           .order('created_at', { ascending: false }),
-        this.client
-          .from('prayer_acknowledgments')
-          .select('prayer_request_id, participant_id'),
+        participantId
+          ? this.client
+              .from('prayer_acknowledgments')
+              .select('prayer_request_id, participant_id')
+          : Promise.resolve({ data: [] as AcknowledgmentRow[], error: null }),
         this.client
           .from('prayer_encouragements')
           .select('prayer_request_id, participant_id, message'),
@@ -491,10 +496,12 @@ export class SupabasePrayerRepository implements PrayerRepository {
     }
 
     const [acksRes, encRes, savedRes, reportRows, ownedIds] = await Promise.all([
-      this.client
-        .from('prayer_acknowledgments')
-        .select('prayer_request_id, participant_id')
-        .eq('prayer_request_id', id),
+      participantId
+        ? this.client
+            .from('prayer_acknowledgments')
+            .select('prayer_request_id, participant_id')
+            .eq('prayer_request_id', id)
+        : Promise.resolve({ data: [] as AcknowledgmentRow[], error: null }),
       this.client
         .from('prayer_encouragements')
         .select('prayer_request_id, participant_id, message')
@@ -1054,9 +1061,11 @@ export class SupabasePrayerRepository implements PrayerRepository {
           .order('created_at', { ascending: false })
           .limit(150),
         fetchPublicAnsweredRows(),
-        this.client
-          .from('prayer_acknowledgments')
-          .select('prayer_request_id, participant_id'),
+        participantId
+          ? this.client
+              .from('prayer_acknowledgments')
+              .select('prayer_request_id, participant_id')
+          : Promise.resolve({ data: [] as AcknowledgmentRow[], error: null }),
         this.client
           .from('prayer_encouragements')
           .select('prayer_request_id, participant_id, message'),
