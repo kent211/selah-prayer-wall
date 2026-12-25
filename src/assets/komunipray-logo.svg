@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" role="img" aria-label="Komunipray emblem">
+  <defs>
+    <!-- Whisper-soft storybook aura behind the star & fingertips -->
+    <radialGradient id="kp-aura" cx="128" cy="96" r="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F9C56F" stop-opacity="0.28" />
+      <stop offset="48%" stop-color="#F785CA" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#A1D8B8" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Guiding star: Honey Marigold -> Coral Peach -> Blossom Pink -->
+    <linearGradient id="kp-star" x1="106" y1="14" x2="150" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F9C56F" />
+      <stop offset="56%" stop-color="#FBA38B" />
+      <stop offset="100%" stop-color="#F785CA" />
+    </linearGradient>
+
+    <!-- Soft rising prayer spark nestled between fingertips -->
+    <linearGradient id="kp-spark" x1="128" y1="88" x2="128" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F9C56F" />
+      <stop offset="100%" stop-color="#F785CA" />
+    </linearGradient>
+
+    <!-- Sculpted praying hands: Luminous Lagoon Teal with soft mint top-light -->
+    <linearGradient id="kp-hands-left" x1="92" y1="84" x2="124" y2="202" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6AC4BF" />
+      <stop offset="42%" stop-color="#56AAAA" />
+      <stop offset="100%" stop-color="#2E7D7F" />
+    </linearGradient>
+    <linearGradient id="kp-hands-right" x1="164" y1="84" x2="132" y2="202" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6AC4BF" />
+      <stop offset="42%" stop-color="#56AAAA" />
+      <stop offset="100%" stop-color="#2E7D7F" />
+    </linearGradient>
+
+    <!-- Botanical cradling leaves: Fresh Mint Meadow -> Lagoon Teal -->
+    <linearGradient id="kp-leaf-left" x1="26" y1="120" x2="116" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B0E4C6" />
+      <stop offset="45%" stop-color="#A1D8B8" />
+      <stop offset="100%" stop-color="#56AAAA" />
+    </linearGradient>
+    <linearGradient id="kp-leaf-right" x1="230" y1="120" x2="140" y2="230" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B0E4C6" />
+      <stop offset="45%" stop-color="#A1D8B8" />
+      <stop offset="100%" stop-color="#56AAAA" />
+    </linearGradient>
+
+    <!-- Whimsical blossom petal buds: Blossom Pink -> Coral Peach -->
+    <linearGradient id="kp-petal-left" x1="40" y1="100" x2="66" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F785CA" />
+      <stop offset="100%" stop-color="#FBA38B" />
+    </linearGradient>
+    <linearGradient id="kp-petal-right" x1="216" y1="100" x2="190" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F785CA" />
+      <stop offset="100%" stop-color="#FBA38B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Soft radial glow behind the star and fingertips -->
+  <circle cx="128" cy="96" r="88" fill="url(#kp-aura)" />
+
+  <!-- Whimsical companion twinkle stars & pastel floating dewdrops -->
+  <path
+    d="M84 52 C85.6 58.6 88.4 61.4 95 63 C88.4 64.6 85.6 67.4 84 74 C82.4 67.4 79.6 64.6 73 63 C79.6 61.4 82.4 58.6 84 52 Z"
+    fill="#F785CA"
+  />
+  <path
+    d="M172 52 C173.6 58.6 176.4 61.4 183 63 C176.4 64.6 173.6 67.4 172 74 C170.4 67.4 167.6 64.6 161 63 C167.6 61.4 170.4 58.6 172 52 Z"
+    fill="#FBA38B"
+  />
+  <circle cx="99" cy="30" r="4.2" fill="#A1D8B8" />
+  <circle cx="157" cy="30" r="4.2" fill="#56AAAA" />
+
+  <!-- Guiding 4-Point Crown Star with luminous inner gleam -->
+  <path
+    d="M128 12 C132.2 30.2 141.8 39.8 160 44 C141.8 48.2 132.2 57.8 128 76 C123.8 57.8 114.2 48.2 96 44 C114.2 39.8 123.8 30.2 128 12 Z"
+    fill="url(#kp-star)"
+  />
+  <path
+    d="M128 29 C129.8 37.2 134.8 42.2 143 44 C134.8 45.8 129.8 50.8 128 59 C126.2 50.8 121.2 45.8 113 44 C121.2 42.2 126.2 37.2 128 29 Z"
+    fill="#FFFDF5"
+    fill-opacity="0.72"
+  />
+
+  <!-- Delicate glowing prayer droplet rising gently from fingertips -->
+  <path
+    d="M128 87 C131.5 93.2 133.2 98.2 133.2 102.2 C133.2 105.4 130.9 107.8 128 107.8 C125.1 107.8 122.8 105.4 122.8 102.2 C122.8 98.2 124.5 93.2 128 87 Z"
+    fill="url(#kp-spark)"
+    fill-opacity="0.9"
+  />
+
+  <!-- Left Sculpted Praying Hand (fluid organic Bezier contour) -->
+  <path
+    d="M116.8 83.2 C120.4 82.8 122.8 86.2 121.9 91.2 C119.5 103.6 116.8 116.2 114.5 127.6 C114.0 130.3 116.6 131.4 117.7 128.6 C118.4 125.6 119.2 122.4 119.9 119.4 C121.0 114.6 125.4 115.6 125.4 121.4 L125.4 164.6 C125.4 174.2 120.8 182.4 112.4 190.4 L100.2 201.4 C97.9 203.4 94.3 203.2 92.3 200.9 L73.2 179.0 C71.2 176.7 71.7 173.1 74.3 171.4 C83.4 165.4 90.2 156.2 95.4 142.2 C101.2 126.4 106.2 108.4 110.9 90.2 C112.0 85.8 114.0 83.5 116.8 83.2 Z"
+    fill="url(#kp-hands-left)"
+  />
+  <!-- Soft silk highlight along the outer back of the left hand -->
+  <path
+    d="M84.4 172.0 C91.8 164.4 97.6 154.2 102.2 140.4 C106.2 128.4 110.0 114.4 113.8 98.4"
+    stroke="#E8FAF8"
+    stroke-opacity="0.46"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Right Sculpted Praying Hand (exact horizontal mirror around x = 128) -->
+  <path
+    d="M139.2 83.2 C135.6 82.8 133.2 86.2 134.1 91.2 C136.5 103.6 139.2 116.2 141.5 127.6 C142.0 130.3 139.4 131.4 138.3 128.6 C137.6 125.6 136.8 122.4 136.1 119.4 C135.0 114.6 130.6 115.6 130.6 121.4 L130.6 164.6 C130.6 174.2 135.2 182.4 143.6 190.4 L155.8 201.4 C158.1 203.4 161.7 203.2 163.7 200.9 L182.8 179.0 C184.8 176.7 184.3 173.1 181.7 171.4 C172.6 165.4 165.8 156.2 160.6 142.2 C154.8 126.4 149.8 108.4 145.1 90.2 C144.0 85.8 142.0 83.5 139.2 83.2 Z"
+    fill="url(#kp-hands-right)"
+  />
+  <!-- Soft silk highlight along the outer back of the right hand -->
+  <path
+    d="M171.6 172.0 C164.2 164.4 158.4 154.2 153.8 140.4 C149.8 128.4 146.0 114.4 142.2 98.4"
+    stroke="#E8FAF8"
+    stroke-opacity="0.46"
+    stroke-width="3.2"
+    stroke-linecap="round"
+  />
+
+  <!-- Whimsical Blossom Petal Buds dancing above each cradling leaf -->
+  <path
+    d="M36.0 98.0 C48.2 100.2 56.6 108.8 58.0 121.0 C46.0 120.2 37.4 112.0 36.0 98.0 Z"
+    fill="url(#kp-petal-left)"
+  />
+  <path
+    d="M220.0 98.0 C207.8 100.2 199.4 108.8 198.0 121.0 C210.0 120.2 218.6 112.0 220.0 98.0 Z"
+    fill="url(#kp-petal-right)"
+  />
+
+  <!-- Left Cradling Botanical Leaf with luminous central vein and crisp negative space around hands -->
+  <path
+    d="M23.8 127.5 C46.5 141.2 56.8 162.8 66.8 185.6 C76.6 207.4 93.2 220.6 114.6 229.8 C116.6 230.8 115.4 233.4 112.8 233.0 C73.4 228.4 44.6 207.6 30.8 175.4 C22.8 156.6 20.8 140.4 22.4 128.8 C22.6 127.6 23.1 127.1 23.8 127.5 Z"
+    fill="url(#kp-leaf-left)"
+  />
+  <path
+    d="M33.6 147.6 C42.8 170.2 58.6 194.8 87.8 215.0"
+    stroke="#FFFFFF"
+    stroke-opacity="0.48"
+    stroke-width="3.0"
+    stroke-linecap="round"
+  />
+
+  <!-- Right Cradling Botanical Leaf (exact mirror around x = 128) -->
+  <path
+    d="M232.2 127.5 C209.5 141.2 199.2 162.8 189.2 185.6 C179.4 207.4 162.8 220.6 141.4 229.8 C139.4 230.8 140.6 233.4 143.2 233.0 C182.6 228.4 211.4 207.6 225.2 175.4 C233.2 156.6 235.2 140.4 233.6 128.8 C233.4 127.6 232.9 127.1 232.2 127.5 Z"
+    fill="url(#kp-leaf-right)"
+  />
+  <path
+    d="M222.4 147.6 C213.2 170.2 197.4 194.8 168.2 215.0"
+    stroke="#FFFFFF"
+    stroke-opacity="0.48"
+    stroke-width="3.0"
+    stroke-linecap="round"
+  />
+</svg>

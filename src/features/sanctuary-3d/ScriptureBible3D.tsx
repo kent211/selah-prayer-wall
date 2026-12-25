@@ -34,7 +34,8 @@ function createLeatherTextures(): {
   const bctx = bumpCanvas.getContext('2d');
 
   if (cctx && bctx) {
-    cctx.fillStyle = '#2B211C';
+    // Rich Deep Lagoon Teal storybook leather hardcover harmonizing with #56AAAA
+    cctx.fillStyle = '#2B6E70';
     cctx.fillRect(0, 0, size, size);
     bctx.fillStyle = '#808080';
     bctx.fillRect(0, 0, size, size);
@@ -50,7 +51,7 @@ function createLeatherTextures(): {
       const x = rand() * size;
       const y = rand() * size;
       const r = 0.8 + rand() * 2.1;
-      const shade = rand() > 0.5 ? 'rgba(66, 51, 43, 0.26)' : 'rgba(20, 14, 11, 0.28)';
+      const shade = rand() > 0.5 ? 'rgba(96, 178, 178, 0.24)' : 'rgba(24, 62, 64, 0.28)';
       cctx.fillStyle = shade;
       cctx.beginPath();
       cctx.arc(x, y, r, 0, Math.PI * 2);
@@ -253,32 +254,32 @@ function paintBiblePage(
     ctx.lineTo(cx + 21, cy - 9);
     ctx.stroke();
 
-    // Soft topic pill centered below cross
+    // Soft topic pill centered below cross (Mint-Lagoon palette)
     const topicLabel = verse.topic.toUpperCase();
     ctx.font = '700 19px "DM Sans", system-ui, sans-serif';
     const badgeW = Math.max(138, ctx.measureText(topicLabel).width + 44);
     const badgeX = cx - badgeW / 2;
     const badgeY = 304;
-    ctx.fillStyle = '#EDF4FB';
+    ctx.fillStyle = '#E9F6F6';
     ctx.beginPath();
     ctx.roundRect(badgeX, badgeY, badgeW, 40, 20);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(46, 123, 199, 0.24)';
+    ctx.strokeStyle = 'rgba(86, 170, 170, 0.35)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    ctx.fillStyle = '#1E5B96';
+    ctx.fillStyle = '#226B6C';
     ctx.textAlign = 'center';
     ctx.fillText(topicLabel, cx, badgeY + 26);
 
     // Reflection heading
-    ctx.fillStyle = '#2A221C';
+    ctx.fillStyle = '#1D3536';
     ctx.font = '600 28px Georgia, "Times New Roman", serif';
     ctx.fillText('A Moment of Reflection', cx, 424);
 
-    // Thin decorative divider
-    ctx.strokeStyle = 'rgba(232, 93, 42, 0.55)';
-    ctx.lineWidth = 2;
+    // Thin decorative divider in Blossom Pink
+    ctx.strokeStyle = 'rgba(247, 133, 202, 0.72)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(cx - 34, 452);
     ctx.lineTo(cx + 34, 452);
@@ -317,29 +318,29 @@ function paintBiblePage(
     ctx.fillText(`${verseIndex * 2 + 1}`, marginLeft, h - 68);
   } else {
     // Right page: Illuminated Scripture Passage
-    ctx.fillStyle = '#C94A1A';
+    ctx.fillStyle = '#D96B52';
     ctx.font = '700 20px "DM Sans", system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText(verse.reference.toUpperCase(), w - marginRight, 86);
 
     // Reference display heading
-    ctx.fillStyle = '#19548F';
+    ctx.fillStyle = '#226B6C';
     ctx.font = '700 24px "DM Sans", system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(verse.reference.toUpperCase(), marginLeft, 186);
 
-    // Illuminated Komunipray vermilion-orange drop cap + crisp serif verse body
+    // Illuminated Blossom-Peach drop cap + crisp serif verse body
     const cleanText = verse.text.trim();
     const firstChar = cleanText.charAt(0);
     const restText = cleanText.slice(1);
 
     // Drop cap box glow
-    ctx.fillStyle = 'rgba(232, 93, 42, 0.08)';
+    ctx.fillStyle = 'rgba(247, 133, 202, 0.14)';
     ctx.beginPath();
-    ctx.roundRect(marginLeft - 6, 224, 78, 86, 12);
+    ctx.roundRect(marginLeft - 6, 224, 78, 86, 14);
     ctx.fill();
 
-    ctx.fillStyle = '#E85D2A';
+    ctx.fillStyle = '#C94E96';
     ctx.font = '700 84px Georgia, "Times New Roman", serif';
     ctx.fillText(firstChar, marginLeft + 4, 298);
 
@@ -667,9 +668,9 @@ export function ScriptureBible3D({
 
     const goldBrassMat = track(
       new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#D4AA56'),
+        color: new THREE.Color('#F9C56F'),
         roughness: 0.28,
-        metalness: 0.84,
+        metalness: 0.78,
       }),
     );
 
@@ -837,7 +838,7 @@ export function ScriptureBible3D({
     ribbonGeo.scale(1.8, 0.24, 1);
     const ribbonMat = track(
       new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#E85D2A'),
+        color: new THREE.Color('#F785CA'),
         roughness: 0.42,
         metalness: 0.06,
       }),
@@ -1176,7 +1177,7 @@ export function ScriptureBible3D({
   }, []);
 
   return (
-    <div className="relative h-[320px] w-full overflow-hidden rounded-3xl border border-[#E5DDD0] bg-[radial-gradient(ellipse_80%_70%_at_76%_18%,rgba(255,244,218,0.85)_0%,rgba(247,249,252,0.92)_52%,rgba(235,240,245,0.96)_100%)] shadow-[var(--shadow-card)] min-[420px]:h-[370px] sm:h-[430px] lg:h-[470px]">
+    <div className="relative h-[320px] w-full overflow-hidden rounded-3xl border border-[#DCEAE8] bg-[radial-gradient(ellipse_82%_72%_at_78%_16%,rgba(255,244,218,0.88)_0%,rgba(255,240,249,0.72)_46%,rgba(233,246,246,0.92)_100%)] shadow-[var(--shadow-card)] min-[420px]:h-[370px] sm:h-[430px] lg:h-[470px]">
       <div
         ref={hostRef}
         className="h-full w-full touch-pan-y"
@@ -1185,13 +1186,13 @@ export function ScriptureBible3D({
 
       {!webglActive ? (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/90 shadow-md ring-1 ring-[#E85D2A]/20 sm:h-20 sm:w-20">
-            <BookOpen className="h-8 w-8 text-[#E85D2A] sm:h-9 sm:w-9" aria-hidden="true" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/90 shadow-md ring-1 ring-[#F785CA]/30 sm:h-20 sm:w-20">
+            <BookOpen className="h-8 w-8 text-[#378A8B] sm:h-9 sm:w-9" aria-hidden="true" />
           </div>
-          <p className="mt-4 font-display text-sm font-semibold text-[#0F1113] sm:text-base">
+          <p className="mt-4 font-display text-sm font-semibold text-[#1D3536] sm:text-base">
             Open Scripture &middot; {activeVerse.reference}
           </p>
-          <p className="mt-1.5 max-w-xs font-serif text-xs italic text-[#52606B] sm:text-sm">
+          <p className="mt-1.5 max-w-xs font-serif text-xs italic text-[#506C6D] sm:text-sm">
             &ldquo;{activeVerse.text}&rdquo;
           </p>
         </div>
@@ -1199,8 +1200,8 @@ export function ScriptureBible3D({
 
       {/* Top Interactive Status & Turn Page Control */}
       <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2 sm:left-4 sm:right-4 sm:top-4">
-        <span className="komuni-pill-glass inline-flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-[#0F1113] sm:px-3.5">
-          <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#E85D2A]" aria-hidden="true" />
+        <span className="komuni-pill-glass inline-flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-[#1D3536] sm:px-3.5">
+          <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#56AAAA]" aria-hidden="true" />
           <span className="truncate">
             Open Bible &middot; {verseIndex + 1}/{SELAH_VERSES.length}
           </span>
@@ -1209,16 +1210,16 @@ export function ScriptureBible3D({
         <button
           type="button"
           onClick={handleTurnClick}
-          className="komuni-pill-glass inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-[#0F1113] transition-all hover:bg-white sm:px-3.5 sm:text-xs cursor-pointer"
+          className="komuni-pill-glass inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold text-[#1D3536] transition-all hover:bg-white sm:px-3.5 sm:text-xs cursor-pointer"
         >
           <span>Turn Page</span>
-          <ChevronRight className="h-3.5 w-3.5 text-[#E85D2A]" aria-hidden="true" />
+          <ChevronRight className="h-3.5 w-3.5 text-[#F785CA]" aria-hidden="true" />
         </button>
       </div>
 
       {/* Bottom Interaction Hint */}
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-center sm:bottom-4 sm:left-4 sm:right-4">
-        <span className="komuni-pill-glass max-w-full truncate rounded-full px-3 py-1 text-[10px] font-medium text-[#1D2B36] sm:px-3.5 sm:text-[11px]">
+        <span className="komuni-pill-glass max-w-full truncate rounded-full px-3 py-1 text-[10px] font-medium text-[#1D3536] sm:px-3.5 sm:text-[11px]">
           <span className="hidden sm:inline">
             Drag to inspect &middot; Click the Bible to turn the page
           </span>

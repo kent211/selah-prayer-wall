@@ -124,8 +124,8 @@ export function PrayerDetailContent({
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
         {prayer.isMine ? (
           prayer.prayingCount > 0 ? (
-            <p className="inline-flex flex-wrap items-center gap-2 font-medium text-[#19548F]">
-              <HandHeart className="h-4 w-4 shrink-0 text-[#2E7BC7]" aria-hidden="true" />
+            <p className="inline-flex flex-wrap items-center gap-2 font-medium text-[#226B6C]">
+              <HandHeart className="h-4 w-4 shrink-0 text-[#56AAAA]" aria-hidden="true" />
               <span>
                 {prayer.prayingCount}{' '}
                 {prayer.prayingCount === 1 ? 'person' : 'people'}{' '}
@@ -135,14 +135,14 @@ export function PrayerDetailContent({
                     ? 'is praying with you'
                     : 'are praying with you'}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#EBF4FC] px-2 py-0.5 text-[11px] font-normal text-[#19548F]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-normal text-[#226B6C]">
                 <Lock className="h-3 w-3" aria-hidden="true" />
                 Only visible to you
               </span>
             </p>
           ) : (
             <p className="inline-flex items-center gap-2">
-              <HandHeart className="h-4 w-4 shrink-0 text-[#2E7BC7]" aria-hidden="true" />
+              <HandHeart className="h-4 w-4 shrink-0 text-[#56AAAA]" aria-hidden="true" />
               <span>
                 Shared with the community &mdash; others may already be praying
                 quietly.
@@ -151,7 +151,7 @@ export function PrayerDetailContent({
           )
         ) : (
           <p className="inline-flex items-center gap-2">
-            <HandHeart className="h-4 w-4 shrink-0 text-[#2E7BC7]" aria-hidden="true" />
+            <HandHeart className="h-4 w-4 shrink-0 text-[#56AAAA]" aria-hidden="true" />
             <span>
               {prayer.hasPrayed
                 ? 'You are lifting this request up in prayer. Only the person who posted this sees prayer support.'
@@ -163,7 +163,7 @@ export function PrayerDetailContent({
           <Link
             to={`/prayer/${prayer.id}`}
             onClick={onNavigateAway}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#2E7BC7] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#378A8B] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
           >
             Open standalone page
             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />

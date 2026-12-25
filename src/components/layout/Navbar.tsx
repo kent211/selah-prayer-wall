@@ -86,9 +86,9 @@ export function Navbar() {
           className="flex min-w-0 items-center gap-2 rounded-full py-1 pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:gap-2.5 sm:pr-2"
           aria-label="Komunipray — Community Prayer home"
         >
-          <KomuniprayLogo size={32} alt="Komunipray emblem" />
+          <KomuniprayLogo size={36} alt="Komunipray emblem" />
           <div className="min-w-0 leading-tight">
-            <span className="block truncate font-display text-base font-bold tracking-[-0.025em] text-[#0F1113] sm:text-[1.08rem]">
+            <span className="block truncate font-display text-base font-bold tracking-[-0.02em] text-[#1D3536] sm:text-[1.12rem]">
               Komunipray
             </span>
           </div>
@@ -111,10 +111,10 @@ export function Navbar() {
                     'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[0.875rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
                       ? isHeroOverlay
-                        ? 'bg-white/65 text-[#0F1113] backdrop-blur-sm'
-                        : 'bg-[#0F1113]/6 text-[#0F1113]'
+                        ? 'bg-primary-soft/90 text-[#226B6C] ring-1 ring-[#56AAAA]/20 backdrop-blur-sm'
+                        : 'bg-primary-soft text-[#226B6C]'
                       : isHeroOverlay
-                        ? 'text-[#0F1113]/82 hover:bg-white/45 hover:text-[#0F1113]'
+                        ? 'text-[#1D3536]/80 hover:bg-surface-subtle/90 hover:text-[#1D3536]'
                         : 'text-muted-foreground hover:bg-surface-subtle hover:text-foreground',
                   )
                 }
@@ -126,7 +126,7 @@ export function Navbar() {
                 {link.to === '/saved' && savedPrayers.length > 0 ? (
                   <span
                     aria-label={`${savedPrayers.length} saved`}
-                    className="ml-0.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#0F1113] px-1.5 text-[10px] font-semibold tabular-nums text-white"
+                    className="ml-0.5 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#F785CA] px-1.5 text-[10px] font-semibold tabular-nums text-white"
                   >
                     {savedPrayers.length}
                   </span>
@@ -134,7 +134,7 @@ export function Navbar() {
                 {link.to === '/my-prayers' && activeSlotCount > 0 ? (
                   <span
                     aria-label={`${activeSlotCount} of ${maxActiveSlots} active`}
-                    className="ml-0.5 inline-flex h-4.5 items-center justify-center rounded-full bg-white/80 px-1.5 text-[10px] font-semibold tabular-nums text-[#52606B] ring-1 ring-border/70"
+                    className="ml-0.5 inline-flex h-4.5 items-center justify-center rounded-full bg-white/85 px-1.5 text-[10px] font-semibold tabular-nums text-[#226B6C] ring-1 ring-[#56AAAA]/30"
                   >
                     {activeSlotCount}/{maxActiveSlots}
                   </span>
@@ -146,7 +146,7 @@ export function Navbar() {
           <Button
             onClick={() => openSubmitDialog()}
             size="sm"
-            className="btn-tactile-glow h-9 rounded-full bg-[#0F1113] px-4.5 text-xs font-medium text-white hover:bg-[#23282E]"
+            className="btn-tactile-glow h-9 rounded-full bg-[#378A8B] px-4.5 text-xs font-semibold text-white hover:bg-[#2C7273]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Post a Prayer
@@ -157,7 +157,7 @@ export function Navbar() {
           <Button
             onClick={() => openSubmitDialog()}
             size="sm"
-            className="h-9 rounded-full bg-[#0F1113] px-3.5 text-xs text-white hover:bg-[#23282E]"
+            className="h-9 rounded-full bg-[#378A8B] px-3.5 text-xs font-semibold text-white hover:bg-[#2C7273]"
             aria-label="Post a Prayer Request"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function Navbar() {
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             className={cn(
               'rounded-full',
-              isHeroOverlay && 'bg-white/65 text-[#0F1113] backdrop-blur-sm hover:bg-white/85',
+              isHeroOverlay && 'bg-white/85 text-[#1D3536] ring-1 ring-border/80 backdrop-blur-sm hover:bg-surface-subtle',
             )}
           >
             {mobileOpen ? (
@@ -205,7 +205,7 @@ export function Navbar() {
                     cn(
                       'flex min-h-[44px] items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
                       isActive
-                        ? 'bg-[#EBF4FC] text-[#19548F]'
+                        ? 'bg-primary-soft text-[#226B6C]'
                         : 'text-foreground hover:bg-surface-subtle',
                     )
                   }
@@ -217,7 +217,7 @@ export function Navbar() {
                     {link.label}
                   </span>
                   {link.to === '/saved' && savedPrayers.length > 0 ? (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0F1113] px-1.5 text-[11px] font-medium tabular-nums text-white">
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F785CA] px-1.5 text-[11px] font-semibold tabular-nums text-white">
                       {savedPrayers.length}
                     </span>
                   ) : null}

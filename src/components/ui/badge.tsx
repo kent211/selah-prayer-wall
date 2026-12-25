@@ -7,13 +7,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary-soft text-primary border border-primary/20',
-        leaf: 'bg-leaf-soft text-leaf-foreground border border-leaf/25',
-        sky: 'bg-sky-soft text-sky-foreground border border-sky/25',
-        gold: 'bg-accent-soft text-accent-foreground border border-accent/30',
+        default: 'bg-blossom-soft text-blossom-foreground border border-blossom/35',
+        leaf: 'bg-leaf-soft text-leaf-foreground border border-leaf/45',
+        sky: 'bg-sky-soft text-sky-foreground border border-sky/35',
+        gold: 'bg-marigold-soft text-marigold-foreground border border-marigold/45',
         secondary: 'bg-surface-subtle text-muted-foreground border border-border',
         outline: 'border border-border-strong text-muted-foreground bg-transparent',
-        accent: 'bg-accent-soft text-accent-foreground border border-accent/30',
+        accent: 'bg-accent-soft text-accent-foreground border border-accent/40',
       },
     },
     defaultVariants: {

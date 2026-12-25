@@ -76,7 +76,7 @@ export function MyPrayersPage() {
           onClick={() => openSubmitDialog()}
           size="lg"
           disabled={hasReachedActiveLimit}
-          className="w-full rounded-full bg-[#0F1113] text-white hover:bg-[#23282E] sm:w-auto"
+          className="btn-tactile-glow w-full rounded-full bg-[#378A8B] font-semibold text-white hover:bg-[#2C7273] sm:w-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Post a Prayer Request
@@ -223,7 +223,7 @@ export function MyPrayersPage() {
               action={
                 <Button
                   onClick={() => openSubmitDialog()}
-                  className="rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]"
+                  className="btn-tactile-glow rounded-full bg-[#378A8B] font-semibold text-white hover:bg-[#2C7273]"
                 >
                   Post a Prayer Request
                 </Button>
@@ -287,7 +287,7 @@ export function MyPrayersPage() {
                     </div>
 
                     {prayer.prayingCount > 0 ? (
-                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#2E7BC7]/25 bg-[#EBF4FC]/85 px-3 py-1 text-xs font-medium text-[#19548F]">
+                      <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#56AAAA]/35 bg-primary-soft/90 px-3 py-1 text-xs font-medium text-[#226B6C]">
                         <HandHeart className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>
                           {prayer.prayingCount}{' '}
@@ -300,11 +300,11 @@ export function MyPrayersPage() {
                         </span>
                         <span
                           aria-hidden="true"
-                          className="text-[#19548F]/40"
+                          className="text-[#226B6C]/40"
                         >
                           &middot;
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#19548F]/80">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-normal text-[#226B6C]/85">
                           <Lock className="h-3 w-3" aria-hidden="true" />
                           Only visible to you
                         </span>
@@ -312,7 +312,7 @@ export function MyPrayersPage() {
                     ) : !isAnswered ? (
                       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                         <HandHeart
-                          className="h-3.5 w-3.5 shrink-0 text-[#2E7BC7]/75"
+                          className="h-3.5 w-3.5 shrink-0 text-[#56AAAA]"
                           aria-hidden="true"
                         />
                         Shared with the community &middot; others may already be

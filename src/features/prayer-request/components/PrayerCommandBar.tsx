@@ -260,7 +260,7 @@ export function PrayerCommandBar() {
                       key={pill.label}
                       type="button"
                       onClick={() => openSubmitDialog({ isAnonymous: true })}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-[#2E7BC7]/40 hover:bg-[#EBF4FC] hover:text-[#19548F] cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-[#F785CA]/55 hover:bg-blossom-soft hover:text-blossom-foreground cursor-pointer"
                     >
                       <EyeOff className="h-3 w-3" aria-hidden="true" />
                       {pill.label}
@@ -272,7 +272,7 @@ export function PrayerCommandBar() {
                     key={pill.label}
                     type="button"
                     onClick={() => openSubmitDialog(pill.category)}
-                    className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-[#2E7BC7]/40 hover:bg-[#EBF4FC] hover:text-[#19548F] cursor-pointer"
+                    className="rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground/85 transition-colors hover:border-[#56AAAA]/55 hover:bg-primary-soft hover:text-[#226B6C] cursor-pointer"
                   >
                     {pill.label}
                   </button>

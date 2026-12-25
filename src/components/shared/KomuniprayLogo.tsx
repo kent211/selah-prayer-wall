@@ -1,4 +1,4 @@
-import komuniprayLogoUrl from '@/assets/komunipray-logo.png';
+import komuniprayLogoUrl from '@/assets/komunipray-logo.svg';
 import { cn } from '@/lib/utils';
 
 interface KomuniprayLogoProps {
@@ -8,11 +8,11 @@ interface KomuniprayLogoProps {
 }
 
 /**
- * All-orange transparent Komunipray emblem rendered across navigation,
- * footer, and Pause & Pray focus mode.
+ * Crisp vector Komunipray emblem — praying hands cradled by botanical leaves
+ * beneath a glowing marigold-peach star, styled in the whimsical Komunipray palette.
  */
 export function KomuniprayLogo({
-  size = 34,
+  size = 36,
   className,
   alt = 'Komunipray emblem',
 }: KomuniprayLogoProps) {
@@ -23,7 +23,10 @@ export function KomuniprayLogo({
       width={size}
       height={size}
       decoding="async"
-      className={cn('shrink-0 select-none object-contain', className)}
+      className={cn(
+        'shrink-0 select-none object-contain transition-transform duration-300 ease-out hover:scale-105',
+        className,
+      )}
     />
   );
 }

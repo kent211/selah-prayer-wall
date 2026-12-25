@@ -16,9 +16,9 @@ export function Footer() {
               to="/"
               className="inline-flex items-center gap-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <KomuniprayLogo size={32} alt="Komunipray emblem" />
+              <KomuniprayLogo size={36} alt="Komunipray emblem" />
               <div className="leading-tight">
-                <span className="block font-display text-lg font-bold tracking-[-0.025em] text-foreground">
+                <span className="block font-display text-lg font-bold tracking-[-0.02em] text-foreground">
                   Komunipray
                 </span>
                 <span className="block text-[11px] font-medium text-muted-foreground">
@@ -40,7 +40,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/"
-                  className="text-foreground/85 transition-colors hover:text-[#2E7BC7]"
+                  className="text-foreground/85 transition-colors hover:text-[#378A8B]"
                 >
                   Home
                 </Link>
@@ -48,7 +48,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/my-prayers"
-                  className="text-foreground/85 transition-colors hover:text-[#2E7BC7]"
+                  className="text-foreground/85 transition-colors hover:text-[#378A8B]"
                 >
                   My Prayers
                 </Link>
@@ -56,7 +56,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/wall"
-                  className="text-foreground/85 transition-colors hover:text-[#2E7BC7]"
+                  className="text-foreground/85 transition-colors hover:text-[#378A8B]"
                 >
                   Prayer Wall
                 </Link>
@@ -64,7 +64,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/wall?tab=answered"
-                  className="text-foreground/85 transition-colors hover:text-[#2E7BC7]"
+                  className="text-foreground/85 transition-colors hover:text-[#378A8B]"
                 >
                   Answered Prayers
                 </Link>
@@ -72,7 +72,7 @@ export function Footer() {
               <li>
                 <Link
                   to="/saved"
-                  className="text-foreground/85 transition-colors hover:text-[#2E7BC7]"
+                  className="text-foreground/85 transition-colors hover:text-[#378A8B]"
                 >
                   Saved Prayers
                 </Link>
@@ -81,7 +81,7 @@ export function Footer() {
                 <button
                   type="button"
                   onClick={() => openSubmitDialog()}
-                  className="text-foreground/85 transition-colors hover:text-[#2E7BC7] cursor-pointer"
+                  className="text-foreground/85 transition-colors hover:text-[#378A8B] cursor-pointer"
                 >
                   Post a Prayer
                 </button>
@@ -92,7 +92,7 @@ export function Footer() {
           <div className="rounded-2xl border border-border bg-surface p-5">
             <div className="flex items-start gap-3">
               <ShieldCheck
-                className="mt-0.5 h-4 w-4 shrink-0 text-[#2E7BC7]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#56AAAA]"
                 aria-hidden="true"
               />
               <div className="space-y-1.5 text-xs leading-relaxed text-muted-foreground">

@@ -122,7 +122,7 @@ export function ReportPrayerDialog({
                       value={option.value}
                       checked={selected}
                       onChange={() => setReason(option.value)}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#2E7BC7]"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#378A8B]"
                     />
                     <span className="leading-snug">
                       <span className="block text-sm font-medium text-foreground">

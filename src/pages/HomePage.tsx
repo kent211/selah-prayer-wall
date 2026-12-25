@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -8,10 +8,10 @@ import {
   EyeOff,
   HandHeart,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { useHeroStage } from '@/components/shared/heroStageContext';
 import { ScrollReveal } from '@/components/shared/ScrollReveal';
 import { SpotlightCard } from '@/components/shared/SpotlightCard';
 import { Button } from '@/components/ui/button';
@@ -32,6 +32,12 @@ import { WebGLErrorBoundary } from '@/features/sanctuary-3d/WebGLErrorBoundary';
 import { usePrayers } from '@/hooks/usePrayers';
 import { PRAYER_CATEGORIES, SELAH_VERSES } from '@/lib/constants';
 import type { PrayerFilterCategory, PrayerRequestView } from '@/types/prayer';
+
+const PrayerButterflyCanvas3D = lazy(() =>
+  import('@/features/sanctuary-3d/PrayerButterflyCanvas3D').then((module) => ({
+    default: module.PrayerButterflyCanvas3D,
+  })),
+);
 
 const ScriptureBible3D = lazy(() =>
   import('@/features/sanctuary-3d/ScriptureBible3D').then((module) => ({
@@ -62,14 +68,30 @@ export function HomePage() {
     toggleSave,
   } = usePrayers();
 
-  const heroSectionRef = useRef<HTMLElement | null>(null);
-  const { setHeroHeight } = useHeroStage();
   const [selectedPrayerId, setSelectedPrayerId] = useState<string | null>(null);
   const [homeCategory, setHomeCategory] = useState<PrayerFilterCategory>('All');
   const [verseIndex, setVerseIndex] = useState<number>(pickInitialVerseIndex);
+  const [rippleTrigger, setRippleTrigger] = useState(0);
+  const [spotlightCursor, setSpotlightCursor] = useState(0);
 
   const handleTurnBiblePage = useCallback(() => {
     setVerseIndex((prev) => (prev + 1) % SELAH_VERSES.length);
+  }, []);
+
+  const handlePrayForSomeone = useCallback(() => {
+    if (prayers.length === 0) {
+      openSubmitDialog();
+      return;
+    }
+    const target = prayers[spotlightCursor % prayers.length];
+    if (target) {
+      setSelectedPrayerId(target.id);
+      setSpotlightCursor((prev) => prev + 1);
+    }
+  }, [prayers, spotlightCursor, openSubmitDialog]);
+
+  const handleSendRipple = useCallback(() => {
+    setRippleTrigger((prev) => prev + 1);
   }, []);
 
   // Automatically rotate Scripture to a fresh random verse every 3 minutes
@@ -95,28 +117,6 @@ export function HomePage() {
 
     return () => window.clearInterval(timer);
   }, []);
-
-  // Keep the persistent cinema deck sized to this hero section across responsive breakpoints
-  useEffect(() => {
-    const el = heroSectionRef.current;
-    if (!el) {
-      return undefined;
-    }
-    const updateHeight = () => {
-      const next = Math.round(el.getBoundingClientRect().height);
-      if (next > 0) {
-        setHeroHeight(next);
-      }
-    };
-    updateHeight();
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(updateHeight);
-      observer.observe(el);
-      return () => observer.disconnect();
-    }
-    window.addEventListener('resize', updateHeight);
-    return () => window.removeEventListener('resize', updateHeight);
-  }, [setHeroHeight]);
 
   const selectedPrayer = selectedPrayerId
     ? prayers.find((item) => item.id === selectedPrayerId) ?? null
@@ -160,98 +160,149 @@ export function HomePage() {
 
   return (
     <div>
-      {/* 1. Full-Bleed Sunlit Morning Cinema Hero (backed by persistent 60fps living sanctuary in AppShell) */}
+      {/* 1. Pure-White Minimalist Interactive 3D Prayer Butterflies Hero */}
       <section
-        ref={heroSectionRef}
-        aria-label="Komunipray community sanctuary"
-        className="relative flex min-h-[92svh] w-full flex-col justify-between overflow-hidden bg-transparent pt-20 pb-6 sm:min-h-[100svh] sm:pt-24 sm:pb-10"
+        aria-label="Komunipray prayer butterflies sanctuary"
+        className="relative flex min-h-[92svh] w-full flex-col justify-between overflow-hidden border-b border-border/70 bg-white pt-20 pb-6 sm:min-h-[96svh] sm:pt-24 sm:pb-8"
       >
-        {/* Centered Editorial Hero Copy */}
-        <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-4 text-center sm:px-6 sm:pt-10 lg:pt-12">
-          {/* Minimalist Frosted Daylight Eyebrow Pill */}
-          <div className="komuni-pill-glass inline-flex max-w-full items-center gap-2 rounded-full px-3.5 py-1.5 sm:gap-2.5 sm:px-4">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full bg-[#F5680A] shadow-[0_0_8px_rgba(245,104,10,0.55)]"
-              aria-hidden="true"
+        <WebGLErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <PrayerButterflyCanvas3D
+              prayers={prayers}
+              onSelectPrayer={handleOpenDetails}
+              rippleTrigger={rippleTrigger}
             />
-            <span className="truncate text-[11px] font-medium tracking-[0.01em] text-[#142029] sm:text-xs">
-              Open to everyone &middot; Kumunidad + Pray
+          </Suspense>
+        </WebGLErrorBoundary>
+
+        {/* Centered Editorial Copy (pointer-events-none so the white canvas & 3D butterflies stay directly interactive) */}
+        <div className="pointer-events-none relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-6 text-center sm:px-6 sm:pt-12 lg:pt-14">
+          {/* Whisper-White Editorial Eyebrow Pill */}
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#E4EFEF] bg-white/90 px-3.5 py-1.5 shadow-[0_6px_22px_-12px_rgba(29,53,54,0.14)] backdrop-blur-md sm:gap-2.5 sm:px-4">
+            <span className="flex items-center -space-x-1" aria-hidden="true">
+              <span className="h-2 w-2 rounded-full bg-[#F785CA] ring-1 ring-white" />
+              <span className="h-2 w-2 rounded-full bg-[#FBA38B] ring-1 ring-white" />
+              <span className="h-2 w-2 rounded-full bg-[#F9C56F] ring-1 ring-white" />
+              <span className="h-2 w-2 rounded-full bg-[#A1D8B8] ring-1 ring-white" />
+              <span className="h-2 w-2 rounded-full bg-[#56AAAA] ring-1 ring-white" />
+            </span>
+            <span className="truncate text-[11px] font-semibold tracking-[0.01em] text-[#1D3536] sm:text-xs">
+              {prayers.length > 0
+                ? `${prayers.length} ${prayers.length === 1 ? 'prayer' : 'prayers'} in flight · Open to everyone`
+                : 'Open to everyone · Kumunidad + Pray'}
             </span>
           </div>
 
-          {/* Fluid Editorial Display Headline scaling smoothly from 320px to 2560px */}
-          <h1 className="mt-5 font-display text-[clamp(2.05rem,7.2vw,4.55rem)] font-bold leading-[1.06] tracking-[-0.04em] text-[#0F1113] drop-shadow-[0_1px_16px_rgba(255,255,255,0.65)] sm:mt-6">
-            Community. Peace. Prayer.
+          {/* Sculptural Display Headline with Editorial Serif Accent */}
+          <h1 className="mt-5 font-display text-[clamp(2.25rem,7vw,4.75rem)] font-bold leading-[1.06] tracking-[-0.032em] text-[#1D3536] sm:mt-6">
+            Community. Peace.{' '}
+            <span className="relative inline-block font-serif italic font-semibold tracking-[-0.02em] text-[#2D7E80]">
+              Prayer.
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 -bottom-1 left-0 h-[3px] rounded-full bg-[linear-gradient(90deg,#F785CA_0%,#FBA38B_32%,#F9C56F_58%,#A1D8B8_80%,#56AAAA_100%)] opacity-80 sm:-bottom-1.5 sm:h-[4px]"
+              />
+            </span>
           </h1>
 
-          {/* Clean Single-Line Subtitle */}
-          <p className="mt-3.5 max-w-md text-sm font-medium text-[#121D24] drop-shadow-[0_1px_10px_rgba(255,255,255,0.65)] sm:mt-4 sm:max-w-lg sm:text-base">
-            An open gathering place where anyone can post a prayer and be held together.
+          {/* Calm Minimalist Subtitle */}
+          <p className="mt-4 max-w-md text-sm font-normal leading-relaxed text-[#506C6D] sm:mt-5 sm:max-w-lg sm:text-[1.02rem]">
+            Every glowing butterfly carries a live prayer from our community. Hover a wing to read, click to pray, or release your own request.
           </p>
 
-          {/* High-Contrast Responsive Pill CTAs (full-width on small mobile, inline on sm+) */}
-          <div className="mt-6 flex w-full max-w-xs flex-col items-stretch justify-center gap-2.5 sm:mt-7 sm:max-w-none sm:flex-row sm:items-center sm:gap-3">
+          {/* Refined Dual-Pill CTAs */}
+          <div className="pointer-events-auto mt-6 flex w-full max-w-xs flex-col items-stretch justify-center gap-2.5 sm:mt-8 sm:max-w-none sm:flex-row sm:items-center sm:gap-3">
             <Button
               size="lg"
               onClick={() => openSubmitDialog()}
-              className="btn-tactile-glow h-11 w-full rounded-full bg-[#0F1113] px-7 text-sm font-semibold text-white hover:bg-[#23282E] sm:h-12 sm:w-auto"
+              className="btn-tactile-glow h-11 w-full rounded-full bg-[#378A8B] px-7 text-sm font-semibold text-white hover:bg-[#2C7273] sm:h-12 sm:w-auto"
             >
               Post a Prayer Request
             </Button>
             <Button
               asChild
-              variant="ghost"
+              variant="outline"
               size="lg"
-              className="komuni-pill-glass h-11 w-full rounded-full px-6 text-sm font-semibold text-[#0F1113] hover:bg-white/95 sm:h-12 sm:w-auto"
+              className="group h-11 w-full rounded-full border-[#DCEAE8] bg-white/92 px-6 text-sm font-semibold text-[#1D3536] backdrop-blur-md hover:border-[#56AAAA]/65 hover:bg-white sm:h-12 sm:w-auto"
             >
               <Link to="/wall">
                 Visit Prayer Wall
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight
+                  className="h-4 w-4 text-[#56AAAA] transition-transform duration-200 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
             </Button>
           </div>
         </div>
 
-        {/* Adaptive breathing room so the sunlit lakeside gathering & dock fit every viewport height */}
-        <div className="min-h-[48px] flex-1 sm:min-h-[110px] lg:min-h-[170px]" aria-hidden="true" />
+        {/* Open Gallery Flight Corridor for the 3D Prayer Butterflies */}
+        <div
+          className="pointer-events-none min-h-[150px] flex-1 sm:min-h-[200px] lg:min-h-[230px]"
+          aria-hidden="true"
+        />
 
-        {/* Bottom Smoked-Glass Community Metrics Dock (non-ranking metrics) */}
-        <div className="relative z-10 mx-auto w-full max-w-3xl px-3 sm:px-6">
+        {/* Studio Minimalist Sanctuary Dock: Live Pulse + Interactive Butterfly & Ripple Controls */}
+        <div className="pointer-events-auto relative z-10 mx-auto w-full max-w-4xl px-3 sm:px-6">
           <div
-            aria-label="Live community prayer summary"
-            className="komuni-stats-dock grid grid-cols-2 gap-y-3 rounded-3xl px-4 py-3.5 text-center text-white sm:grid-cols-4 sm:gap-y-0 sm:rounded-full sm:px-8 sm:py-4"
+            aria-label="Live community prayer summary and interactive controls"
+            className="komuni-stats-dock flex flex-col items-stretch justify-between gap-3 rounded-3xl px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4 sm:rounded-full sm:px-5 sm:py-2.5"
           >
-            <div className="px-2">
-              <p className="font-display text-xl font-semibold tracking-tight tabular-nums sm:text-[1.7rem]">
-                {prayers.length}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-white/80">
-                Active prayers
-              </p>
+            {/* Interactive Scannable Community Pulse */}
+            <div className="grid grid-cols-3 divide-x divide-[#E6EFEF] text-center sm:flex sm:items-center sm:divide-x sm:text-left">
+              <Link
+                to="/wall"
+                className="group px-2 py-0.5 transition-colors sm:px-4"
+              >
+                <p className="inline-flex items-center justify-center gap-1.5 font-display text-lg font-bold tracking-tight tabular-nums text-[#1D3536] group-hover:text-[#378A8B] sm:text-xl">
+                  <span className="h-2 w-2 rounded-full bg-[#F785CA]" aria-hidden="true" />
+                  {prayers.length}
+                </p>
+                <p className="text-[11px] font-medium text-[#506C6D]">Active</p>
+              </Link>
+
+              <Link
+                to="/wall?tab=answered"
+                className="group px-2 py-0.5 transition-colors sm:px-4"
+              >
+                <p className="inline-flex items-center justify-center gap-1.5 font-display text-lg font-bold tracking-tight tabular-nums text-[#1D3536] group-hover:text-[#1F6B48] sm:text-xl">
+                  <span className="h-2 w-2 rounded-full bg-[#A1D8B8]" aria-hidden="true" />
+                  {answeredPrayers.length}
+                </p>
+                <p className="text-[11px] font-medium text-[#506C6D]">Answered</p>
+              </Link>
+
+              <Link
+                to="/saved"
+                className="group px-2 py-0.5 transition-colors sm:px-4"
+              >
+                <p className="inline-flex items-center justify-center gap-1.5 font-display text-lg font-bold tracking-tight tabular-nums text-[#1D3536] group-hover:text-[#226B6C] sm:text-xl">
+                  <span className="h-2 w-2 rounded-full bg-[#56AAAA]" aria-hidden="true" />
+                  {savedPrayers.length}
+                </p>
+                <p className="text-[11px] font-medium text-[#506C6D]">Saved</p>
+              </Link>
             </div>
-            <div className="border-l border-white/15 px-2">
-              <p className="font-display text-xl font-semibold tracking-tight tabular-nums sm:text-[1.7rem]">
-                {answeredPrayers.length}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-white/80">
-                Answered prayers
-              </p>
-            </div>
-            <div className="border-t border-white/15 px-2 pt-3 sm:border-l sm:border-t-0 sm:pt-0">
-              <p className="font-display text-xl font-semibold tracking-tight tabular-nums sm:text-[1.7rem]">
-                {PRAYER_CATEGORIES.length}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-white/80">
-                Prayer topics
-              </p>
-            </div>
-            <div className="border-l border-t border-white/15 px-2 pt-3 sm:border-t-0 sm:pt-0">
-              <p className="font-display text-xl font-semibold tracking-tight tabular-nums sm:text-[1.7rem]">
-                {savedPrayers.length}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium text-white/80">
-                Saved by you
-              </p>
+
+            {/* Direct 1-Tap Sanctuary Actions */}
+            <div className="flex items-center justify-center gap-2 border-t border-[#E6EFEF] pt-2.5 sm:justify-end sm:border-t-0 sm:pt-0">
+              <button
+                type="button"
+                onClick={handleSendRipple}
+                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full border border-[#E4EFEF] bg-[#FAFDFD] px-3.5 py-1.5 text-xs font-semibold text-[#506C6D] transition-all hover:border-[#56AAAA]/45 hover:bg-white hover:text-[#1D3536] active:scale-[0.98] cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#F9C56F]" aria-hidden="true" />
+                Send ripple
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrayForSomeone}
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full border border-[#F785CA]/40 bg-[#FFF4FA] px-4 py-1.5 text-xs font-semibold text-[#9A2B6F] transition-all hover:border-[#F785CA] hover:bg-[#FFE8F5] active:scale-[0.98] sm:flex-initial cursor-pointer"
+              >
+                <HandHeart className="h-3.5 w-3.5 text-[#F785CA]" aria-hidden="true" />
+                {prayers.length > 0 ? 'Catch a prayer' : 'Release first prayer'}
+              </button>
             </div>
           </div>
         </div>
@@ -265,7 +316,7 @@ export function HomePage() {
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-3xl">
             <div className="mb-4 text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2E7BC7]">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#378A8B]">
                 Kumunidad + Pray
               </p>
               <h2 className="mt-1.5 text-2xl font-bold text-foreground sm:text-3xl">
@@ -322,7 +373,7 @@ export function HomePage() {
 
               <Link
                 to="/wall"
-                className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#0F1113] transition-colors hover:text-[#2E7BC7] sm:self-auto"
+                className="inline-flex items-center gap-1 self-start text-sm font-semibold text-[#1D3536] transition-colors hover:text-[#378A8B] sm:self-auto"
               >
                 View all requests
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -360,7 +411,7 @@ export function HomePage() {
                         homeCategory === 'All' ? undefined : homeCategory,
                       )
                     }
-                    className="btn-tactile-glow rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]"
+                    className="btn-tactile-glow rounded-full bg-[#378A8B] text-white hover:bg-[#2C7273]"
                   >
                     Post a request
                   </Button>
@@ -387,13 +438,13 @@ export function HomePage() {
       {/* 3. Interactive 3D Open Scripture Bible & Auto-Randomized Verses */}
       <section
         aria-labelledby="sanctuary-3d-heading"
-        className="border-y border-border/80 bg-[linear-gradient(180deg,#F8F6F1_0%,#FAFBFD_100%)] py-16 sm:py-22"
+        className="border-y border-border/70 bg-[linear-gradient(180deg,#FAFDFD_0%,#FFFFFF_100%)] py-16 sm:py-22"
       >
         <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-4 sm:gap-10 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
           <div className="min-w-0 space-y-6 lg:col-span-5">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#E85D2A]">
-                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#9A2B6F]">
+                <BookOpen className="h-3.5 w-3.5 text-[#F785CA]" aria-hidden="true" />
                 Living Scripture
               </p>
               <h2
@@ -485,31 +536,31 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {/* 5. Interactive Minimalist Community Pillars */}
+      {/* 5. Interactive Whimsical Community Pillars */}
       <section
         aria-labelledby="community-pillars-heading"
         className="bg-background py-14 sm:py-20"
       >
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2E7BC7]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#378A8B]">
               Open to everyone
             </p>
             <h2
               id="community-pillars-heading"
               className="mt-1.5 text-2xl font-bold text-foreground sm:text-3xl"
             >
-              Simple, private, and free of rankings.
+              Simple, gentle, and free of rankings.
             </h2>
           </div>
 
           <div className="mt-8 grid gap-5 md:grid-cols-3">
             <SpotlightCard
-              spotlightColor="rgb(46 123 199 / 0.10)"
+              spotlightColor="rgb(247 133 202 / 0.14)"
               className="flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-subtle)]"
             >
               <div>
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-soft text-sky-foreground">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-blossom-soft text-blossom-foreground">
                   <EyeOff className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-foreground">
@@ -523,7 +574,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => openSubmitDialog({ isAnonymous: true })}
-                className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#2E7BC7] transition-colors hover:text-[#19548F] cursor-pointer"
+                className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-blossom-foreground transition-colors hover:underline cursor-pointer"
               >
                 Post anonymously now
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -531,11 +582,11 @@ export function HomePage() {
             </SpotlightCard>
 
             <SpotlightCard
-              spotlightColor="rgb(79 119 45 / 0.10)"
+              spotlightColor="rgb(161 216 184 / 0.18)"
               className="flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-subtle)]"
             >
               <div>
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-leaf-soft text-leaf-foreground">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-leaf-soft text-leaf-foreground">
                   <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-foreground">
@@ -556,24 +607,24 @@ export function HomePage() {
             </SpotlightCard>
 
             <SpotlightCard
-              spotlightColor="rgb(232 93 42 / 0.10)"
+              spotlightColor="rgb(251 163 139 / 0.16)"
               className="flex flex-col justify-between rounded-3xl border border-border bg-surface p-6 shadow-[var(--shadow-subtle)]"
             >
               <div>
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-accent-foreground">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-soft text-accent-foreground">
                   <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="mt-4 text-lg font-semibold text-foreground">
                   Real-time &amp; no popularity scores
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Every prayer matters equally—synced live across devices without
-                  public counters, rankings, or timers.
+                  Every prayer matters equally—synced live across devices with
+                  private author-only support and zero public scoreboards.
                 </p>
               </div>
               <Link
                 to="/wall"
-                className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-[#E85D2A] transition-colors hover:text-[#9A3712]"
+                className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-accent-foreground transition-colors hover:underline"
               >
                 Explore the Prayer Wall
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

@@ -22,7 +22,7 @@ export function SavedPrayersList({
     <div className="space-y-6">
       <div className="flex items-start gap-2.5 rounded-xl border border-border bg-surface-subtle/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:text-sm">
         <Lock
-          className="mt-0.5 h-4 w-4 shrink-0 text-[#2E7BC7]"
+          className="mt-0.5 h-4 w-4 shrink-0 text-[#56AAAA]"
           aria-hidden="true"
         />
         <p>
@@ -37,7 +37,7 @@ export function SavedPrayersList({
           title="You haven't saved any prayer requests."
           description="When you come across a prayer request you want to keep coming back to, select Save and it will appear here."
           action={
-            <Button asChild className="rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]">
+            <Button asChild className="btn-tactile-glow rounded-full bg-[#378A8B] font-semibold text-white hover:bg-[#2C7273]">
               <Link to="/wall">Visit Prayer Wall</Link>
             </Button>
           }

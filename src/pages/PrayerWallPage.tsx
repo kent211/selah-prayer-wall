@@ -206,7 +206,7 @@ export function PrayerWallPage() {
         <Button
           onClick={() => openSubmitDialog()}
           size="default"
-          className="btn-tactile-glow w-full rounded-full bg-[#0F1113] px-5 text-white hover:bg-[#23282E] sm:w-auto"
+          className="btn-tactile-glow w-full rounded-full bg-[#378A8B] px-5 font-semibold text-white hover:bg-[#2C7273] sm:w-auto"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Post a Prayer Request
@@ -368,7 +368,7 @@ export function PrayerWallPage() {
               className={cn(
                 'rounded-full p-1.5 transition-colors cursor-pointer',
                 viewMode === 'grid'
-                  ? 'bg-[#EBF4FC] text-[#19548F]'
+                  ? 'bg-primary-soft text-[#226B6C]'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -382,7 +382,7 @@ export function PrayerWallPage() {
               className={cn(
                 'rounded-full p-1.5 transition-colors cursor-pointer',
                 viewMode === 'list'
-                  ? 'bg-[#EBF4FC] text-[#19548F]'
+                  ? 'bg-primary-soft text-[#226B6C]'
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -460,7 +460,7 @@ export function PrayerWallPage() {
             action={
               <Button
                 onClick={() => openSubmitDialog()}
-                className="rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]"
+                className="btn-tactile-glow rounded-full bg-[#378A8B] font-semibold text-white hover:bg-[#2C7273]"
               >
                 Post a Prayer Request
               </Button>
@@ -492,7 +492,7 @@ export function PrayerWallPage() {
                   Show all requests
                 </Button>
                 <Button
-                  className="rounded-full bg-[#0F1113] text-white hover:bg-[#23282E]"
+                  className="btn-tactile-glow rounded-full bg-[#378A8B] font-semibold text-white hover:bg-[#2C7273]"
                   onClick={() =>
                     openSubmitDialog(
                       selectedCategory === 'All' ? undefined : selectedCategory,

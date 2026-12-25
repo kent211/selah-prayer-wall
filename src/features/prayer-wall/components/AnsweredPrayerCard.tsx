@@ -27,7 +27,7 @@ export const AnsweredPrayerCard = memo(function AnsweredPrayerCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-xl border border-l-[3px] border-border border-l-[#4F772D] bg-surface shadow-[var(--shadow-subtle)] transition-all duration-200 hover:border-border-strong hover:shadow-[var(--shadow-card-hover)]',
+        'flex h-full flex-col rounded-2xl border border-l-[3px] border-border border-l-[#A1D8B8] bg-surface shadow-[var(--shadow-subtle)] transition-all duration-200 hover:border-border-strong hover:shadow-[var(--shadow-card-hover)]',
         isList ? 'p-4 sm:p-5' : 'p-5',
       )}
     >

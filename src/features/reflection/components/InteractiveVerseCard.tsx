@@ -47,10 +47,10 @@ export function InteractiveVerseCard({
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#2E7BC7]">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#378A8B]">
               {currentVerse.reference}
             </span>
-            <span className="rounded-full bg-[#EBF4FC] px-2.5 py-0.5 text-[10px] font-semibold text-[#19548F]">
+            <span className="rounded-full bg-blossom-soft px-2.5 py-0.5 text-[10px] font-semibold text-blossom-foreground">
               {currentVerse.topic}
             </span>
           </div>
@@ -88,7 +88,7 @@ export function InteractiveVerseCard({
         <Button
           size="sm"
           onClick={() => onPrayWithVerse(currentVerse.reference)}
-          className="rounded-full bg-[#0F1113] px-4 text-xs text-white hover:bg-[#23282E]"
+          className="btn-tactile-glow rounded-full bg-[#378A8B] px-4 text-xs font-semibold text-white hover:bg-[#2C7273]"
         >
           <HandHeart className="h-3.5 w-3.5" aria-hidden="true" />
           Pray with this

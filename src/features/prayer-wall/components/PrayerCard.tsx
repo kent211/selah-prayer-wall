@@ -7,10 +7,10 @@ import { cn, formatFullDate, formatRelativeDate } from '@/lib/utils';
 import type { PrayerRequestView } from '@/types/prayer';
 
 const TONE_BORDER: Record<CategoryTone, string> = {
-  default: 'border-l-[#0F1113]',
-  leaf: 'border-l-[#4F772D]',
-  gold: 'border-l-[#E85D2A]',
-  sky: 'border-l-[#2E7BC7]',
+  default: 'border-l-[#F785CA]',
+  leaf: 'border-l-[#A1D8B8]',
+  gold: 'border-l-[#F9C56F]',
+  sky: 'border-l-[#56AAAA]',
 };
 
 interface PrayerCardProps {
@@ -89,7 +89,7 @@ export const PrayerCard = memo(function PrayerCard({
           <button
             type="button"
             onClick={() => onOpenDetails(prayer)}
-            className="inline-flex items-center text-xs font-medium text-[#2E7BC7] underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm cursor-pointer"
+            className="inline-flex items-center text-xs font-medium text-[#378A8B] underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm cursor-pointer"
           >
             {isLongRequest ? 'Read full request' : 'View details'}
           </button>
@@ -111,8 +111,8 @@ export const PrayerCard = memo(function PrayerCard({
           className={cn(
             'min-h-[36px] gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors sm:h-8 sm:min-h-0',
             prayer.hasPrayed
-              ? 'border-[#2E7BC7]/30 bg-[#EBF4FC] text-[#19548F] hover:bg-[#DCEBFA]'
-              : 'border-border-strong bg-surface text-foreground hover:border-[#2E7BC7]/45 hover:bg-[#EBF4FC]/60 hover:text-[#19548F]',
+              ? 'border-[#56AAAA]/40 bg-primary-soft text-[#226B6C] hover:bg-[#DAF0F0]'
+              : 'border-border-strong bg-surface text-foreground hover:border-[#56AAAA]/55 hover:bg-primary-soft/70 hover:text-[#226B6C]',
           )}
         >
           {prayer.hasPrayed ? (
